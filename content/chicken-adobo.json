@@ -29,7 +29,7 @@
   "variations": [
     {
       "title": "Mushrooms and gochujang",
-      "changed": [{ "item": "Mushrooms" }, { "amount": 1, "unit": "tsp", "item": "Gochujang" }],
+      "changed": [{ "amount": 250, "unit": "g", "item": "Mushrooms" }, { "amount": 1, "unit": "tsp", "item": "Gochujang" }],
       "method": "Add the mushrooms and gochujang for the simmer.",
       "review": { "rating": 4.5 }
     },
