@@ -50,5 +50,4 @@ The browser tests use `test/sample/`, so real recipes can be changed freely.
 
 ## Not done yet
 
-- The recipes are samples.
 - The form has no photo field: Pages CMS does not remove the location data phones hide in photos.

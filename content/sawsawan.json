@@ -18,5 +18,13 @@
     "Stir the soy sauce, vinegar, water, calamansi juice, pepper and sugar together until the sugar dissolves. No calamansi? Use 1 tablespoon of lemon juice.",
     "Dice the tomato and onion. Add them with the chilies and mix well.",
     "Taste and adjust. It can take up to 2 teaspoons of sugar and 3 chilies."
+  ],
+  "variations": [
+    {
+      "title": "Calamansi extract",
+      "changed": [{ "item": "Calamansi extract" }],
+      "leftOut": ["Calamansi juice"],
+      "method": "Use 2 drops of calamansi extract instead of the juice."
+    }
   ]
 }
