@@ -10,8 +10,10 @@
   ],
   "steps": [
     "Boil the rice.",
-    "Pan-fry the chicken thighs with the garlic until cooked through.",
+    "Fry the garlic over low heat.",
+    "Add the chicken thighs, turn the heat up to medium-high and fry until cooked through.",
     "Steam the broccoli.",
     "Put the chicken and broccoli on top of the rice, then add the oyster sauce."
-  ]
+  ],
+  "review": { "rating": 3.5 }
 }

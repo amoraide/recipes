@@ -24,7 +24,8 @@
       "title": "Calamansi extract",
       "changed": [{ "item": "Calamansi extract" }],
       "leftOut": ["Calamansi juice"],
-      "method": "Use 2 drops of calamansi extract instead of the juice."
+      "method": "Use 2 drops of calamansi extract instead of the juice.",
+      "review": { "rating": 5 }
     }
   ]
 }
