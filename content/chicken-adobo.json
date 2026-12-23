@@ -24,5 +24,20 @@
     "Cover and simmer for 30 minutes, or until the chicken is tender.",
     "Pour in the vinegar and let it boil for 1 minute without stirring. Then stir and simmer uncovered for 15 minutes.",
     "Season with the sugar and salt. Serve hot with rice."
+  ],
+  "review": { "rating": 4 },
+  "variations": [
+    {
+      "title": "Mushrooms and gochujang",
+      "changed": [{ "item": "Mushrooms" }, { "amount": 1, "unit": "tsp", "item": "Gochujang" }],
+      "method": "Add the mushrooms and gochujang for the simmer.",
+      "review": { "rating": 4.5 }
+    },
+    {
+      "title": "Minced garlic",
+      "changed": [{ "amount": 2, "unit": "tbsp", "item": "Minced garlic" }],
+      "leftOut": ["Garlic"],
+      "method": "Use the minced garlic instead of crushing whole cloves. It works as a replacement."
+    }
   ]
 }

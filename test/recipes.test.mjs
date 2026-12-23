@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { amountText, combine } from '../src/client/groceries.mjs';
-import { safe } from '../src/pages.mjs';
+import { recipePage, safe } from '../src/pages.mjs';
 import { applyVariation, problems, versions } from '../src/recipe.mjs';
 
 const line = (list, name) => list.find(({ item }) => item === name)?.amount;
@@ -83,6 +83,8 @@ test('mistakes are caught', () => {
     [recipe({ ingredients: [{ amount: 1, unit: 'handful', item: 'Leek' }] }), /unknown unit/],
     [recipe({ ingredients: [{ amount: -1, item: 'Leek' }] }), /above 0/],
     [recipe({ review: { rating: 6 } }), /1 to 5/],
+    [recipe({ review: { rating: 4.3 } }), /half stars/],
+    [recipe({ review: { rating: 5.5 } }), /1 to 5/],
     [recipe({ variations: [{ title: 'A', leftOut: ['Beef'] }] }), /not in the original/],
     [recipe({ variations: [{ title: 'A' }, { title: 'a' }] }), /twice/],
   ];
@@ -91,4 +93,10 @@ test('mistakes are caught', () => {
 
 test('text from a recipe cannot become HTML', () => {
   assert.equal(safe('<img src="x">'), '&lt;img src=&quot;x&quot;&gt;');
+});
+
+test('half stars are accepted and shown', () => {
+  const half = recipe({ review: { rating: 2.5 } });
+  assert.deepEqual(problems(half), []);
+  assert.match(recipePage(half), /aria-label="2.5 out of 5">★★½☆☆</);
 });

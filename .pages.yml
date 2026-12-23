@@ -45,10 +45,10 @@ content:
         type: object
         fields: &review
           - name: rating
-            label: Stars (1 to 5)
+            label: Stars (1 to 5, halves allowed)
             type: number
             required: true
-            options: { min: 1, max: 5, step: 1 }
+            options: { min: 1, max: 5, step: 0.5 }
           - { name: notes, label: What I thought, type: text }
 
       - name: variations

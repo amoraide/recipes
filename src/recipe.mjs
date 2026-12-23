@@ -22,8 +22,8 @@ function ingredientProblems(list, where) {
 
 function reviewProblems(review, where) {
   if (!review) return [];
-  const valid = Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5;
-  return valid ? [] : [`${where}: the rating must be a whole number from 1 to 5`];
+  const valid = Number.isInteger(review.rating * 2) && review.rating >= 1 && review.rating <= 5;
+  return valid ? [] : [`${where}: the rating must be from 1 to 5, in whole or half stars`];
 }
 
 /** Lists everything wrong with a recipe, in words its author can act on. */

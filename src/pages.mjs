@@ -67,10 +67,10 @@ ${body}
 const pick = (id, title) =>
   `<button type="button" class="button" data-pick="${safe(id)}" data-title="${safe(title)}" hidden>Add to list</button>`;
 
+const stars = (count) => '★'.repeat(count) + (count % 1 ? '½' : '') + '☆'.repeat(5 - count);
+
 const rating = (review) =>
-  review
-    ? `<span class="rating" role="img" aria-label="${review.rating} out of 5">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</span>`
-    : '';
+  review ? `<span class="rating" role="img" aria-label="${review.rating} out of 5">${stars(review.rating)}</span>` : '';
 
 const notes = (review) => (review?.notes ? `<p class="review">${safe(review.notes)}</p>` : '');
 
