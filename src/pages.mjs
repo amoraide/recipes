@@ -24,7 +24,7 @@ const sharing = (file, title, description) => {
 function page({ file, title, description, current, body, root = '' }) {
   const link = (to, name) => `<a href="${root}${to}"${to === current ? ' aria-current="page"' : ''}>${name}</a>`;
   return `<!doctype html>
-<html lang="en">
+<html lang="en" data-accent="teal">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="${POLICY}">
