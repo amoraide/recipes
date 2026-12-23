@@ -180,7 +180,7 @@ test('a missing page at any depth still has its style and a way to the list', as
     .locator('[href], [src]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('href') ?? one.getAttribute('src')));
   assert.deepEqual(
-    addresses.filter((address) => address !== '/' && !address.startsWith('/recipes/')),
+    addresses.filter((address) => !['/', '/about.html', '/swarm-503/'].includes(address) && !address.startsWith('/recipes/')),
     [],
   );
   assert.equal(await tab.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
@@ -196,7 +196,7 @@ test('a recipe cannot take the name of the missing page', async () => {
   await assert.rejects(build(path.join(folder, 'unused'), content), /x\.json: the title "404" is already used/);
 });
 
-test('every page links home and says how to show it when shared', async () => {
+test('every page has the shared bar and says how to show it when shared', async () => {
   for (const [file, address] of [
     ['index.html', origin],
     ['groceries.html', groceries],
@@ -204,7 +204,18 @@ test('every page links home and says how to show it when shared', async () => {
     ['404.html', null],
   ]) {
     const html = await readFile(path.join(folder, 'site', file), 'utf8');
-    assert.ok(html.includes('<footer><p><a href="/">Back to my home page</a></p></footer>'), file);
+    // The same bar as on my other projects, so a change here belongs there too.
+    const bar = [...html.match(/<header>.*?<\/header>/s)[0].matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)];
+    assert.deepEqual(
+      bar.map(([, to, name]) => [to, name.replace(/<[^>]+>/g, '')]),
+      [
+        ['/', 'Angelo Romualdo'],
+        ['/about.html', 'About'],
+        ['/recipes/', 'Recipes'],
+        ['/swarm-503/', 'Game'],
+      ],
+      file,
+    );
     if (!address) {
       assert.doesNotMatch(html, /og:|twitter:|canonical/);
       continue;
@@ -319,7 +330,7 @@ test('the biggest text fits a small phone, with the settings open', async (t) =>
 
 test('recipes start teal, and a color chosen in the settings wins', async (t) => {
   const tab = await visit(t, { colorScheme: 'light' });
-  const color = () => tab.evaluate(() => getComputedStyle(document.querySelector('main a')).color);
+  const color = () => tab.evaluate(() => getComputedStyle(document.querySelector('.recipe a')).color);
   await tab.goto(origin);
   assert.equal(await color(), 'rgb(11, 92, 105)');
   await tab.getByRole('button', { name: 'Settings' }).click();
