@@ -317,6 +317,21 @@ test('the biggest text fits a small phone, with the settings open', async (t) =>
   }
 });
 
+test('recipes start teal, and a color chosen in the settings wins', async (t) => {
+  const tab = await visit(t, { colorScheme: 'light' });
+  const color = () => tab.evaluate(() => getComputedStyle(document.querySelector('main a')).color);
+  await tab.goto(origin);
+  assert.equal(await color(), 'rgb(11, 92, 105)');
+  await tab.getByRole('button', { name: 'Settings' }).click();
+  await tab.getByRole('radio', { name: 'Magenta' }).check();
+  assert.equal(await color(), 'rgb(163, 24, 111)');
+  await tab.reload();
+  assert.equal(await color(), 'rgb(163, 24, 111)');
+  await tab.getByRole('button', { name: 'Settings' }).click();
+  await tab.getByRole('radio', { name: 'Default' }).check();
+  assert.equal(await color(), 'rgb(11, 92, 105)');
+});
+
 test('blocked storage is explained on the groceries page', async (t) => {
   const tab = await visit(t, {}, () => {
     Storage.prototype.getItem = () => {
