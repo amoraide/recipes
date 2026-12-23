@@ -18,6 +18,7 @@ flowchart LR
 - `.pages.yml`: the fields of the editing form.
 - `src/recipe.mjs`: checks recipe files and applies variations.
 - `src/client/`: what the browser runs. `groceries.mjs` adds up the ingredients.
+- `src/pages.mjs`: the pages, with the bar at the top. The bar is the same on my personal site and my game, so change its links in all three projects.
 - `vendor/design-system/`: a copy of the shared look. Change it in the design-system project, whose `npm run release` opens a pull request here. To try a change first, run `npm run sync-design`.
 
 ## Commands

@@ -22,9 +22,12 @@ const sharing = (file, title, description) => {
 // `file` is the page's own name. Without one the page is not listed or shared (404), and `root`
 // makes its links work from any depth.
 function page({ file, title, description, current, body, root = '' }) {
-  const link = (to, name) => `<a href="${root}${to}"${to === current ? ' aria-current="page"' : ''}>${name}</a>`;
+  // A recipe has no tab of its own: it belongs to the first one.
+  const mark = (to) =>
+    to === current ? ' aria-current="page"' : file && !current && to === 'index.html' ? ' aria-current="true"' : '';
+  const tab = (to, name) => `<a href="${root}${to}"${mark(to)}>${name}</a>`;
   return `<!doctype html>
-<html lang="en" data-accent="teal">
+<html lang="en" data-accent="teal" data-moves>
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="${POLICY}">
@@ -42,14 +45,19 @@ function page({ file, title, description, current, body, root = '' }) {
 <body>
   <header>
     <nav aria-label="Main">
-      ${link('index.html', 'Recipes')}
-      ${link('groceries.html', 'Groceries<span data-count></span>')}
+      <a class="name" href="/">Angelo<span> Romualdo</span></a>
+      <a href="/about.html">About</a>
+      <a href="/recipes/" aria-current="${current === 'index.html' ? 'page' : 'true'}">Recipes</a>
+      <a href="/swarm-503/">Game</a>
     </nav>
   </header>
   <main>
+<nav class="tabs" aria-label="Recipes">
+  ${tab('index.html', 'Recipes')}
+  ${tab('groceries.html', 'Groceries<span data-count></span>')}
+</nav>
 ${body}
   </main>
-  <footer><p><a href="/">Back to my home page</a></p></footer>
 </body>
 </html>
 `;

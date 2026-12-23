@@ -7,19 +7,41 @@
   gap: 0.5rem 1rem;
 }
 
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  margin-top: 1.5rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: calc(1.5 * var(--radius));
+  background: var(--surface);
+}
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border-radius: var(--radius);
+  color: var(--ink);
+  font: 500 0.9375rem var(--sans);
+  text-decoration: none;
+  /* Keeps the space before the number of recipes. */
+  white-space: pre;
+}
+
+.tabs a:hover {
+  text-decoration: underline;
+}
+
+.tabs [aria-current] {
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
 /* The button moves below only when a name would have less room than this. */
 .row > :first-child {
   flex: 1 1 7rem;
-}
-
-.row h2 {
-  padding: 0;
-  border: 0;
-}
-
-section > .row {
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid var(--line);
 }
 
 .row .button {
@@ -88,6 +110,7 @@ section > .row {
 .photo {
   display: block;
   width: 100%;
+  max-width: 46rem;
   margin-top: 2rem;
   border-radius: var(--radius);
 }
@@ -142,7 +165,6 @@ section > .row {
 .variation {
   padding: 1.75rem 0;
   border-bottom: 1px solid var(--line);
-  scroll-margin-top: 1rem;
 }
 
 .changes {
