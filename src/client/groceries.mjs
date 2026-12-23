@@ -40,6 +40,10 @@ function readable(kind, total) {
   return { amount: total / size, unit };
 }
 
+/** The ingredients for making a recipe several times. Those without an amount, such as salt to taste, stay as they are. */
+export const multiply = (ingredients, times) =>
+  ingredients.map((one) => (one.amount == null ? one : { ...one, amount: one.amount * times }));
+
 /** Combines the ingredients of several recipes into one alphabetical list. */
 export function combine(lists) {
   const all = lists.flat();

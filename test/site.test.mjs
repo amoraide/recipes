@@ -345,6 +345,56 @@ test('ticking counts down, throws crumbs that clean up, and says when all is don
   assert.equal(await tab.evaluate(() => window.moves), 0, 'no party for an old list');
 });
 
+test('making a recipe more than once multiplies its amounts and servings', async (t) => {
+  const tab = await visit(t);
+  await tab.goto(origin);
+  for (const id of ['chili', 'tacos']) await tab.click(`[data-pick="${id}"]`);
+  await tab.goto(groceries);
+  const row = tab.locator('.rows > .row', { hasText: 'Tacos' });
+  const mince = tab.locator('.tick', { hasText: 'Beef mince' });
+  const more = tab.getByRole('button', { name: 'Make more: Tacos' });
+  const less = tab.getByRole('button', { name: 'Make less: Tacos' });
+  await row.waitFor();
+  assert.match(await row.innerText(), /2 servings/);
+  assert.match(await mince.innerText(), /750 g/);
+  assert.equal(await less.getAttribute('aria-disabled'), 'true', 'it cannot be made zero times');
+
+  await more.focus();
+  await tab.keyboard.press('Enter');
+  assert.match(await row.innerText(), /4 servings/);
+  assert.match(await mince.innerText(), /1 kg/, '500 g for chili and twice 250 g for tacos');
+  assert.equal(await tab.evaluate(() => document.activeElement.ariaLabel), 'Make more: Tacos', 'focus is lost');
+  assert.equal(await tab.getByRole('status').textContent(), 'Tacos: 2 times the recipe, 4 servings.');
+
+  await tab.reload();
+  await row.waitFor();
+  assert.match(await row.innerText(), /2×/, 'the number is forgotten');
+  await less.click();
+  assert.match(await row.innerText(), /2 servings/);
+
+  // Taking a recipe off the list forgets its number.
+  await more.click();
+  await tab.getByRole('button', { name: 'Remove Tacos' }).click();
+  await tab.goto(origin);
+  await tab.click('[data-pick="tacos"]');
+  await tab.goto(groceries);
+  await row.waitFor();
+  assert.match(await row.innerText(), /1×/);
+});
+
+test('a broken or huge saved number counts as one', async (t) => {
+  for (const saved of ['[["tacos",-3]]', '[["tacos",1e9]]', '[["tacos","2"]]', '["tacos"]', '{']) {
+    const tab = await visit(
+      t,
+      {},
+      `localStorage.setItem('recipes.picked', '["tacos"]'); localStorage.setItem('recipes.times', '${saved}')`,
+    );
+    await tab.goto(groceries);
+    await tab.getByText('1×').waitFor();
+    assert.match(await tab.locator('.tick', { hasText: 'Beef mince' }).innerText(), /250 g/);
+  }
+});
+
 test('the count stays in sight below the bar, down a long list', async (t) => {
   for (const [width, height, size] of [
     [390, 500, 'normal'],
@@ -404,9 +454,14 @@ test('a pick button says whether the recipe is on the list', async (t) => {
 });
 
 test('the biggest text fits a small phone, with the settings open', async (t) => {
-  const tab = await visit(t, { viewport: { width: 320, height: 640 } });
+  const tab = await visit(
+    t,
+    { viewport: { width: 320, height: 640 } },
+    `localStorage.setItem('recipes.picked', '["chili","tacos"]')`,
+  );
   for (const file of ['', 'chili.html', 'groceries.html']) {
     await tab.goto(origin + file);
+    if (file === 'groceries.html') await tab.locator('.controls').first().waitFor();
     await tab.getByRole('button', { name: 'Settings' }).click();
     await tab.getByRole('radio', { name: 'Extra large' }).check();
     assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).fontSize), '20.8px');

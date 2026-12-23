@@ -28,9 +28,10 @@ function reviewProblems(review, where) {
 
 /** Lists everything wrong with a recipe, in words its author can act on. */
 export function problems(recipe) {
-  const { title, ingredients, steps, review, variations = [] } = recipe;
+  const { title, servings, ingredients, steps, review, variations = [] } = recipe;
   const found = [
     ...(text(title) && slug(title) ? [] : ['the recipe has no title']),
+    ...(servings == null || (Number.isInteger(servings) && servings > 0) ? [] : ['serves must be a whole number above 0']),
     ...ingredientProblems(ingredients, 'ingredients'),
     ...(Array.isArray(steps) && steps.length && steps.every(text) ? [] : ['steps must be a list of sentences']),
     ...reviewProblems(review, 'review'),
@@ -64,12 +65,14 @@ export function applyVariation(ingredients, { changed = [], leftOut = [] }) {
 /** Everything that can be cooked: the original first, then each variation. */
 export function versions(recipe) {
   const id = slug(recipe.title);
+  const { servings } = recipe;
   return [
-    { id, title: recipe.title, url: `${id}.html`, ingredients: recipe.ingredients },
+    { id, title: recipe.title, url: `${id}.html`, servings, ingredients: recipe.ingredients },
     ...(recipe.variations ?? []).map((variation) => ({
       id: `${id}--${slug(variation.title)}`,
       title: `${recipe.title}: ${variation.title}`,
       url: `${id}.html#${slug(variation.title)}`,
+      servings,
       ingredients: applyVariation(recipe.ingredients, variation),
     })),
   ];

@@ -212,6 +212,43 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A picked recipe: its name, then the buttons, which take a second line on a phone. */
+.rows > .row:has(> .controls) > :first-child {
+  flex: 100 1 14rem;
+}
+
+.controls {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.times {
+  display: inline-flex;
+  align-items: center;
+}
+
+.times .button {
+  min-width: var(--tap);
+}
+
+.times .button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.times .number {
+  min-width: 3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.servings {
+  display: block;
+}
+
 /* The count stays in sight down a long list, below the bar wherever the bar stays too. */
 .tally {
   position: sticky;
