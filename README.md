@@ -1,5 +1,7 @@
 # Recipes
 
+Live at https://amoraide.github.io/recipes/ (the tab icon comes from the personal site at the same address).
+
 A small website for recipes, the variations tried, a review of each, and one grocery list for whatever is picked.
 Anyone can read it. Only people who can change this repository can add recipes.
 
@@ -47,5 +49,4 @@ The browser tests use `test/sample/`, so real recipes can be changed freely.
 ## Not done yet
 
 - The recipes are samples.
-- The repository is private, so nothing is published yet.
 - The form has no photo field: Pages CMS does not remove the location data phones hide in photos.

@@ -19,6 +19,7 @@ function page({ title, description, current, body }) {
   <meta name="referrer" content="no-referrer">
   <title>${safe(title)}</title>
   <meta name="description" content="${safe(description)}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="design-system.css">
   <link rel="stylesheet" href="recipes.css">
   <script src="theme.js"></script>
