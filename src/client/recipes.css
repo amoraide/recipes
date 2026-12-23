@@ -2,8 +2,14 @@
 .row {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
+}
+
+/* The button moves below only when a name would have less room than this. */
+.row > :first-child {
+  flex: 1 1 7rem;
 }
 
 .row h2 {
@@ -23,6 +29,39 @@ section > .row {
 .rows > li {
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
+}
+
+/* On a tick row the padding is on the label, so that all of the row can be tapped. */
+.rows > li:has(> .tick) {
+  padding: 0;
+}
+
+/* Padding on an inline link makes it easier to tap without moving anything. */
+.recipe .name a {
+  padding: 0.6rem 0;
+}
+
+.recipe li a {
+  padding: 0.45rem 0;
+}
+
+/* One width for both wordings, kept before the script shows the button, so the list does not jump. */
+.button[data-pick] {
+  min-width: 8rem;
+}
+
+.button[data-pick][hidden] {
+  display: inline-block;
+  visibility: hidden;
+}
+
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .recipe {
@@ -119,7 +158,8 @@ section > .row {
   display: flex;
   align-items: center;
   gap: 0.9rem;
-  min-height: 2rem;
+  min-height: var(--tap);
+  padding: 0.75rem 0;
   cursor: pointer;
 }
 

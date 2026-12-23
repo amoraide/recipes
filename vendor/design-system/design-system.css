@@ -26,6 +26,23 @@
   color-scheme: dark;
 }
 
+/* Every size is in rem, so this scales the whole page. Percentages keep the browser's own text setting. */
+:root[data-text-size="extra-small"] {
+  font-size: 85%;
+}
+
+:root[data-text-size="small"] {
+  font-size: 92.5%;
+}
+
+:root[data-text-size="large"] {
+  font-size: 115%;
+}
+
+:root[data-text-size="extra-large"] {
+  font-size: 130%;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -43,8 +60,9 @@ body {
 header {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0 1rem;
   min-height: var(--tap);
 }
 
@@ -101,12 +119,14 @@ a:hover {
 
 nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
 }
 
 nav a {
   display: inline-block;
   padding: 0.6rem 0;
+  white-space: nowrap;
 }
 
 nav a[aria-current] {
@@ -124,7 +144,7 @@ nav a[aria-current] {
   color: var(--muted);
 }
 
-/* .theme is the light and dark button that theme.js adds to the header. */
+/* .theme is the Settings button that theme.js adds to the header. */
 .button,
 .theme {
   min-height: var(--tap);
@@ -152,10 +172,80 @@ nav a[aria-current] {
   margin-left: auto;
 }
 
+/* The panel that theme.js opens under the Settings button, level with the edge of the page. */
+.settings {
+  position: absolute;
+  inset: 4.75rem max(1.25rem, calc(50% - var(--page) / 2 + 1.25rem)) auto auto;
+  width: min(17rem, calc(100% - 2.5rem));
+  margin: 0;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 0.2);
+}
+
+@supports (top: anchor(bottom)) {
+  .theme {
+    anchor-name: --settings;
+  }
+
+  .settings {
+    position-anchor: --settings;
+    top: calc(anchor(bottom) + 0.5rem);
+  }
+}
+
+.settings fieldset {
+  margin: 0 0 1.25rem;
+  padding: 0;
+  border: 0;
+}
+
+.settings legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.5rem;
+  cursor: pointer;
+}
+
+.settings input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.settings .button {
+  width: 100%;
+}
+
 footer {
   margin-top: 5rem;
   padding-top: 1.25rem;
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.9375rem;
+}
+
+/* Paper is white, and nobody can press a printed button. */
+@media print {
+  :root,
+  :root[data-theme] {
+    color-scheme: light;
+  }
+
+  header,
+  footer,
+  .button {
+    display: none;
+  }
 }

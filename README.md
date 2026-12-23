@@ -44,6 +44,7 @@ A new kind of field goes in both `.pages.yml` and `src/recipe.mjs`: the form del
 
 Every change to `main` is checked and published by `.github/workflows/pages.yml`, but only while the repository is public.
 If a recipe has a mistake, the last good version stays online and the run in the Actions tab names the file.
+The build adds a content hash to the style and script addresses, so no one gets an old saved copy.
 The browser tests use `test/sample/`, so real recipes can be changed freely.
 
 ## Not done yet

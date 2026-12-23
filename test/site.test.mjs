@@ -1,12 +1,13 @@
 // Uses the site as a visitor would, on a phone-sized screen.
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import axe from 'axe-core';
 import { build } from '../src/build.mjs';
-import { openSite, origin } from './browser.mjs';
+import { openSite, origin, serve } from './browser.mjs';
 
 // Fixed recipes, so that editing or deleting real ones never breaks these tests.
 const sample = path.join(import.meta.dirname, 'sample');
@@ -60,7 +61,7 @@ test('every page is accessible in light and dark, fits a phone and logs no error
   await page.click('[data-pick="tacos"]');
   await page.goto(`${origin}groceries.html`);
   await page.getByLabel('Onion').check();
-  for (const file of ['index.html', 'chili.html', 'tacos.html', 'groceries.html']) {
+  for (const file of ['index.html', 'chili.html', 'tacos.html', 'groceries.html', '404.html']) {
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
       await page.goto(origin + file);
@@ -77,6 +78,254 @@ test('every page is accessible in light and dark, fits a phone and logs no error
     }
   }
   assert.deepEqual(errors, []);
+});
+
+// A tab with nothing stored, so that each test stands on its own.
+async function visit(t, options = {}, setup) {
+  const context = await site.browser.newContext({ viewport: { width: 390, height: 844 }, ...options });
+  t.after(() => context.close());
+  await serve(context, path.join(folder, 'site'));
+  if (setup) await context.addInitScript(setup);
+  return context.newPage();
+}
+
+const groceries = `${origin}groceries.html`;
+
+test('the recipes are always checked with the server, so a new pick is not forgotten', async (t) => {
+  const tab = await visit(t, {}, () => {
+    const real = window.fetch;
+    window.fetch = (url, options) => {
+      window.cacheModes = [...(window.cacheModes ?? []), options?.cache ?? 'default'];
+      return real(url, options);
+    };
+  });
+  await tab.goto(groceries);
+  await tab.getByText('Nothing picked yet').waitFor();
+  assert.deepEqual(await tab.evaluate(() => window.cacheModes), ['no-cache']);
+});
+
+test('styles and scripts are asked for by a version taken from their content', async () => {
+  const built = path.join(folder, 'site');
+  const hash = async (name) =>
+    createHash('sha256')
+      .update(await readFile(path.join(built, name)))
+      .digest('hex')
+      .slice(0, 8);
+  for (const file of (await readdir(built)).filter((name) => name.endsWith('.html'))) {
+    const html = await readFile(path.join(built, file), 'utf8');
+    for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'app.js'])
+      assert.match(html, new RegExp(`(href|src)="(/recipes/)?${name}\\?v=${await hash(name)}"`), `${file}: ${name}`);
+  }
+  const script = await readFile(path.join(built, 'app.js'), 'utf8');
+  assert.ok(script.includes(`from './groceries.mjs?v=${await hash('groceries.mjs')}'`));
+});
+
+test('a tick goes when the amount changes or the item leaves the list', async (t) => {
+  const tab = await visit(t);
+  await tab.goto(origin);
+  await tab.click('[data-pick="tacos"]');
+  await tab.evaluate(() => localStorage.setItem('recipes.ticked', '["lime"]'));
+  await tab.goto(groceries);
+  await tab.getByLabel('Lime').waitFor();
+  assert.equal(await tab.getByLabel('Lime').isChecked(), false, 'a tick in the old form is dropped');
+  await tab.getByLabel('Lime').check();
+  await tab.getByLabel('Beef mince').check();
+
+  await tab.goto(origin);
+  await tab.click('[data-pick="chili"]');
+  await tab.goto(groceries);
+  await tab.getByLabel('Lime').waitFor();
+  assert.equal(await tab.getByLabel('Beef mince').isChecked(), false, 'more is needed now');
+  assert.ok(await tab.getByLabel('Lime').isChecked());
+
+  await tab.getByRole('button', { name: 'Remove Tacos' }).click();
+  await tab.goto(origin);
+  await tab.click('[data-pick="tacos"]');
+  await tab.goto(groceries);
+  await tab.getByLabel('Lime').waitFor();
+  assert.equal(await tab.getByLabel('Lime').isChecked(), false, 'removing the recipe removed the tick');
+});
+
+test('pages redraw when another tab changes the picks, or Back restores them', async (t) => {
+  const tab = await visit(t);
+  const other = await tab.context().newPage();
+  await tab.goto(groceries);
+  await tab.getByText('Nothing picked yet').waitFor();
+  await other.goto(origin);
+  await other.click('[data-pick="tacos"]');
+  await tab.getByRole('button', { name: 'Remove Tacos' }).waitFor();
+  await tab.getByRole('link', { name: 'Groceries (1)' }).waitFor();
+
+  // Playwright's routing turns the back/forward cache off, so the event is sent by hand. A change
+  // made by the same tab sends no storage event.
+  await other.evaluate(() => {
+    localStorage.setItem('recipes.picked', '["chili"]');
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  assert.equal(await other.locator('[data-pick="chili"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await other.locator('[data-pick="tacos"]').getAttribute('aria-pressed'), 'false');
+  await tab.getByRole('button', { name: 'Remove Chili' }).waitFor();
+});
+
+test('a missing page at any depth still has its style and a way to the list', async (t) => {
+  const tab = await visit(t);
+  const failed = [];
+  tab.on('response', (response) => response.status() >= 400 && failed.push(response.url()));
+  const missing = `${origin}no/such/page`;
+  await tab.goto(missing);
+  await tab.getByRole('heading', { name: 'Page not found' }).waitFor();
+  await tab.locator('[data-count]').waitFor({ state: 'attached' });
+  assert.deepEqual(failed, [missing]);
+  const addresses = await tab
+    .locator('[href], [src]')
+    .evaluateAll((all) => all.map((one) => one.getAttribute('href') ?? one.getAttribute('src')));
+  assert.deepEqual(
+    addresses.filter((address) => address !== '/' && !address.startsWith('/recipes/')),
+    [],
+  );
+  assert.equal(await tab.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
+  assert.equal(await tab.locator('link[rel="canonical"]').count(), 0);
+  await tab.getByRole('link', { name: 'See the recipe list' }).click();
+  await tab.getByRole('heading', { name: 'Recipes' }).waitFor();
+});
+
+test('a recipe cannot take the name of the missing page', async () => {
+  const content = path.join(folder, 'reserved');
+  await cp(sample, content, { recursive: true });
+  await writeFile(path.join(content, 'x.json'), JSON.stringify({ title: '404', ingredients: [], steps: ['Wait.'] }));
+  await assert.rejects(build(path.join(folder, 'unused'), content), /x\.json: the title "404" is already used/);
+});
+
+test('every page links home and says how to show it when shared', async () => {
+  for (const [file, address] of [
+    ['index.html', origin],
+    ['groceries.html', groceries],
+    ['chili.html', `${origin}chili.html`],
+    ['404.html', null],
+  ]) {
+    const html = await readFile(path.join(folder, 'site', file), 'utf8');
+    assert.ok(html.includes('<footer><p><a href="/">Back to my home page</a></p></footer>'), file);
+    if (!address) {
+      assert.doesNotMatch(html, /og:|twitter:|canonical/);
+      continue;
+    }
+    assert.ok(html.includes(`<link rel="canonical" href="${address}">`), file);
+    assert.ok(html.includes(`<meta property="og:url" content="${address}">`), file);
+    assert.ok(html.includes('<meta property="og:type" content="website">'), file);
+    assert.match(html, /<meta property="og:title" content="[^"]+">/);
+    assert.match(html, /<meta property="og:description" content="[^"]+">/);
+    assert.ok(html.includes('<meta name="twitter:card" content="summary">'), file);
+  }
+});
+
+test('the list does not move when the pick buttons appear or are used', async (t) => {
+  const boxes = (tab) =>
+    tab.locator('.recipe, [data-pick]').evaluateAll((all) => all.map((one) => JSON.stringify(one.getBoundingClientRect())));
+  const plain = await visit(t, { javaScriptEnabled: false });
+  await plain.goto(origin);
+  const button = plain.locator('[data-pick="tacos"]');
+  assert.equal(await button.isVisible(), false);
+  assert.equal(
+    await button.evaluate((one) => {
+      one.focus();
+      return document.activeElement === one;
+    }),
+    false,
+  );
+  const tab = await visit(t);
+  await tab.goto(origin);
+  await tab.locator('[data-pick="tacos"]').waitFor();
+  const before = await boxes(tab);
+  assert.deepEqual(await boxes(plain), before);
+  await tab.click('[data-pick="tacos"]');
+  assert.deepEqual(await boxes(tab), before);
+});
+
+test('rows and recipe links are big enough to tap', async (t) => {
+  const tab = await visit(t);
+  const rem = 16;
+  const heights = (selector) => tab.locator(selector).evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
+  await tab.goto(origin);
+  for (const height of await heights('.recipe .name a')) assert.ok(height >= 2.75 * rem, `title ${height}`);
+  for (const height of await heights('.recipe li a')) assert.ok(height >= 2 * rem, `variation ${height}`);
+  await tab.click('[data-pick="tacos"]');
+  await tab.goto(groceries);
+  await tab.locator('.tick').first().waitFor();
+  const rows = await heights('.rows > li:has(.tick)');
+  const labels = await heights('.tick');
+  for (const [at, height] of labels.entries()) {
+    assert.ok(height >= 2.75 * rem, `tick ${height}`);
+    assert.ok(rows[at] - height <= 1, 'all of the row but its border is the label');
+  }
+});
+
+test('after removing, focus moves on and the change is announced', async (t) => {
+  const tab = await visit(t);
+  await tab.goto(origin);
+  for (const id of ['chili', 'chili--less-salt-plus-chipotle', 'tacos']) await tab.click(`[data-pick="${id}"]`);
+  await tab.goto(groceries);
+  const status = tab.getByRole('status');
+  await status.waitFor({ state: 'attached' });
+  const focused = () =>
+    tab.evaluate(() => document.activeElement.getAttribute('aria-label') ?? document.activeElement.textContent);
+  const remove = async (name) => {
+    await tab.getByRole('button', { name, exact: true }).focus();
+    await tab.keyboard.press('Enter');
+  };
+
+  await remove('Remove Chili: Less salt, plus chipotle');
+  assert.equal(await focused(), 'Remove Tacos', 'the next one');
+  assert.equal(await status.textContent(), 'Removed Chili: Less salt, plus chipotle.');
+  await remove('Remove Tacos');
+  assert.equal(await focused(), 'Remove Chili', 'else the one before');
+  await remove('Remove Chili');
+  assert.match(await focused(), /^Nothing picked yet/);
+  assert.equal(await status.textContent(), 'Removed Chili.');
+
+  await tab.goto(origin);
+  await tab.click('[data-pick="tacos"]');
+  await tab.goto(groceries);
+  await tab.getByRole('button', { name: 'Start a new list' }).click();
+  assert.match(await focused(), /^Nothing picked yet/);
+  assert.equal(await status.textContent(), 'Started a new list.');
+});
+
+test('a pick button says whether the recipe is on the list', async (t) => {
+  const tab = await visit(t);
+  await tab.goto(origin);
+  const button = tab.locator('[data-pick="tacos"]');
+  for (const [pressed, words] of [
+    ['false', 'Add to list'],
+    ['true', 'On the list'],
+  ]) {
+    assert.equal(await button.getAttribute('aria-pressed'), pressed);
+    assert.equal(await button.getAttribute('aria-label'), `${words}: Tacos`);
+    assert.equal(await button.innerText(), words);
+    await button.click();
+  }
+});
+
+test('the biggest text fits a small phone, with the settings open', async (t) => {
+  const tab = await visit(t, { viewport: { width: 320, height: 640 } });
+  for (const file of ['', 'chili.html', 'groceries.html']) {
+    await tab.goto(origin + file);
+    await tab.getByRole('button', { name: 'Settings' }).click();
+    await tab.getByRole('radio', { name: 'Extra large' }).check();
+    assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).fontSize), '20.8px');
+    const extra = await tab.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(extra <= 0, `${file} is ${extra}px too wide`);
+  }
+});
+
+test('blocked storage is explained on the groceries page', async (t) => {
+  const tab = await visit(t, {}, () => {
+    Storage.prototype.getItem = () => {
+      throw new DOMException('blocked', 'SecurityError');
+    };
+  });
+  await tab.goto(groceries);
+  await tab.getByText('Your browser is blocking storage, so picks cannot be kept.').waitFor();
+  assert.equal(await tab.getByText('Nothing picked yet').count(), 0);
 });
 
 test('a broken recipe stops the build and names the file', async () => {

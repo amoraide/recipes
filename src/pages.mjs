@@ -8,8 +8,21 @@ export const safe = (value) => String(value).replace(/[&<>"']/g, (one) => ENTITI
 const POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
 
-function page({ title, description, current, body }) {
-  const link = (file, name) => `<a href="${file}"${file === current ? ' aria-current="page"' : ''}>${name}</a>`;
+export const SITE = 'https://amoraide.github.io/recipes/';
+
+// What a link to the page shows when it is shared. The list's address is the folder itself.
+const sharing = (file, title, description) => {
+  const url = SITE + (file === 'index.html' ? '' : file);
+  const og = Object.entries({ type: 'website', title, description, url });
+  return `<link rel="canonical" href="${safe(url)}">
+  ${og.map(([name, value]) => `<meta property="og:${name}" content="${safe(value)}">`).join('\n  ')}
+  <meta name="twitter:card" content="summary">`;
+};
+
+// `file` is the page's own name. Without one the page is not listed or shared (404), and `root`
+// makes its links work from any depth.
+function page({ file, title, description, current, body, root = '' }) {
+  const link = (to, name) => `<a href="${root}${to}"${to === current ? ' aria-current="page"' : ''}>${name}</a>`;
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -19,11 +32,12 @@ function page({ title, description, current, body }) {
   <meta name="referrer" content="no-referrer">
   <title>${safe(title)}</title>
   <meta name="description" content="${safe(description)}">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="design-system.css">
-  <link rel="stylesheet" href="recipes.css">
-  <script src="theme.js"></script>
-  <script type="module" src="app.js"></script>
+  ${file ? sharing(file, title, description) : '<meta name="robots" content="noindex">'}
+  <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="${root}design-system.css">
+  <link rel="stylesheet" href="${root}recipes.css">
+  <script src="${root}theme.js"></script>
+  <script type="module" src="${root}app.js"></script>
 </head>
 <body>
   <header>
@@ -35,14 +49,15 @@ function page({ title, description, current, body }) {
   <main>
 ${body}
   </main>
+  <footer><p><a href="/">Back to my home page</a></p></footer>
 </body>
 </html>
 `;
 }
 
-// Hidden until the script runs, so nobody sees a button that does nothing.
+// Invisible until the script runs, so nobody sees a button that does nothing.
 const pick = (id, title) =>
-  `<button type="button" class="button" data-pick="${safe(id)}" data-title="${safe(title)}" hidden></button>`;
+  `<button type="button" class="button" data-pick="${safe(id)}" data-title="${safe(title)}" hidden>Add to list</button>`;
 
 const rating = (review) =>
   review
@@ -67,6 +82,7 @@ export function indexPage(recipes) {
     </li>`;
   });
   return page({
+    file: 'index.html',
     title: 'Recipes',
     description: 'Recipes I have cooked, what I changed and how it turned out.',
     current: 'index.html',
@@ -98,6 +114,7 @@ export function recipePage(recipe) {
   const meta = [recipe.servings && `Serves ${recipe.servings}`, recipe.minutes && `${recipe.minutes} minutes`].filter(Boolean);
   const variations = (recipe.variations ?? []).map((one, at) => variationSection(one, others[at], recipe.ingredients));
   return page({
+    file: original.url,
     title: recipe.title,
     description: recipe.summary ?? recipe.title,
     body: `<h1>${safe(recipe.title)}</h1>
@@ -116,10 +133,24 @@ ${variations.length ? `<section><h2>Variations I tried</h2>${variations.join('\n
 
 export function groceriesPage() {
   return page({
+    file: 'groceries.html',
     title: 'Groceries',
     description: 'One grocery list for the recipes you picked.',
     current: 'groceries.html',
     body: `<h1>Groceries</h1>
-<div id="groceries"><noscript>The grocery list needs JavaScript.</noscript></div>`,
+<div id="groceries"><noscript>The grocery list needs JavaScript.</noscript></div>
+<p role="status" class="unseen"></p>`,
+  });
+}
+
+/** Served for any address that does not exist, however deep, so every link starts at /recipes/. */
+export function notFoundPage() {
+  const root = new URL(SITE).pathname;
+  return page({
+    title: 'Page not found',
+    description: 'There is no page at this address.',
+    root,
+    body: `<h1>Page not found</h1>
+<p class="intro"><a href="${root}">See the recipe list</a></p>`,
   });
 }
