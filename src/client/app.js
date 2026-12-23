@@ -1,5 +1,6 @@
 // Remembers which recipes were picked, on this device only, and draws the grocery list.
 import { combine } from './groceries.mjs';
+import { crumbs, pop } from './lively.mjs';
 
 const memory = {};
 
@@ -96,10 +97,26 @@ function groceries(place) {
       });
       return element('li', { className: 'row' }, element('a', { href: url, textContent: title }), remove);
     });
+    const left = element('p', { className: 'left muted' });
+    const countLeft = () => {
+      const count = combined.length - load('ticked').size;
+      left.textContent = count ? `${count} left` : 'All done!';
+      return count;
+    };
+    countLeft();
     const items = combined.map((one) => {
       const key = tickKey(one);
       const box = element('input', { type: 'checkbox', checked: ticked.has(key) });
-      box.addEventListener('change', () => toggle('ticked', key));
+      box.addEventListener('change', () => {
+        toggle('ticked', key);
+        const count = countLeft();
+        pop(left, 1.2);
+        status.textContent = count ? '' : 'All done! Everything is ticked.';
+        if (!box.checked) return;
+        pop(box);
+        crumbs(box, count ? 8 : 28);
+        if (!count) crumbs(left, 28);
+      });
       const name = element('span', { className: 'item', textContent: one.item });
       const amount = element('span', { className: 'muted', textContent: one.amount });
       return element('li', {}, element('label', { className: 'tick' }, box, name, amount));
@@ -113,7 +130,12 @@ function groceries(place) {
     });
 
     place.replaceChildren(
-      element('section', {}, element('h2', { textContent: 'To buy' }), element('ul', { className: 'rows' }, ...items)),
+      element(
+        'section',
+        {},
+        element('div', { className: 'row tally' }, element('h2', { textContent: 'To buy' }), left),
+        element('ul', { className: 'rows' }, ...items),
+      ),
       element(
         'section',
         {},
@@ -156,6 +178,7 @@ for (const button of document.querySelectorAll('[data-pick]')) {
   button.addEventListener('click', () => {
     toggle('picked', button.dataset.pick);
     drawButtons();
+    for (const count of document.querySelectorAll('[data-count]')) pop(count);
   });
 }
 // The picks may have changed while this page was away: restored by Back, or changed in another tab.

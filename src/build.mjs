@@ -34,8 +34,10 @@ async function stamp(target) {
       .digest('hex')
       .slice(0, 8);
 
-  // The script's import goes first, so that a change to groceries.mjs changes the version of app.js.
-  const script = (await read('app.js')).replace("'./groceries.mjs'", `'./groceries.mjs?v=${await version('groceries.mjs')}'`);
+  // The script's imports go first, so that a change to one of them changes the version of app.js.
+  let script = await read('app.js');
+  for (const name of ['groceries.mjs', 'lively.mjs'])
+    script = script.replace(`'./${name}'`, `'./${name}?v=${await version(name)}'`);
   await writeFile(path.join(target, 'app.js'), script);
 
   const versions = {};

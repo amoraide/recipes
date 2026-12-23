@@ -30,6 +30,11 @@
   white-space: pre;
 }
 
+/* Only a box can grow. */
+.tabs [data-count] {
+  display: inline-block;
+}
+
 .tabs a:hover {
   text-decoration: underline;
 }
@@ -200,6 +205,68 @@
 .tick:has(:checked) .item {
   color: var(--muted);
   text-decoration: line-through;
+}
+
+.left {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The count stays in sight down a long list, below the bar wherever the bar stays too. */
+.tally {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 0.5rem 0;
+  background: var(--paper);
+}
+
+@media (min-height: 30em) {
+  .tally {
+    top: var(--bar);
+  }
+}
+
+@media (max-width: 25em) {
+  [data-text-size="extra-large"] .tally {
+    top: 0;
+  }
+}
+
+/* Moving through the list by keyboard must not put a row under the count. */
+.tick input {
+  scroll-margin-top: 4rem;
+}
+
+.row > .left {
+  flex: none;
+}
+
+.crumbs {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.crumbs i {
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: -0.275rem;
+  border-radius: 0.1rem;
+  background: var(--accent);
+}
+
+.crumbs i:nth-child(3n + 1) {
+  border-radius: 50%;
+  background: light-dark(#a84300, #ff9447);
+}
+
+.crumbs i:nth-child(3n + 2) {
+  border-radius: 50% 0;
+  background: light-dark(#a3186f, #ff8ad0);
 }
 
 #groceries > section {
