@@ -1,7 +1,9 @@
 // Remembers which recipes were picked, on this device only, and draws the grocery list.
-import { combine } from './groceries.mjs';
+import { combine, multiply } from './groceries.mjs';
+import { crumbs, pop } from './lively.mjs';
 
 const memory = {};
+const MOST = 20;
 
 function load(name) {
   try {
@@ -21,6 +23,20 @@ function save(name, values) {
   }
 }
 
+// How many times to make each recipe. One is the default, so only higher numbers are kept.
+function loadTimes() {
+  const whole = (times) => Number.isInteger(times) && times > 1 && times <= MOST;
+  return new Map([...load('times')].filter((one) => Array.isArray(one) && whole(one[1])));
+}
+
+function saveTimes(id, times) {
+  const all = loadTimes().set(id, times);
+  save(
+    'times',
+    [...all].filter(([, one]) => one > 1),
+  );
+}
+
 function toggle(name, id) {
   const values = load(name);
   if (!values.delete(id)) values.add(id);
@@ -32,6 +48,8 @@ function element(tag, properties = {}, ...children) {
   made.append(...children);
   return made;
 }
+
+const servingsText = (count) => `${count} ${count === 1 ? 'serving' : 'servings'}`;
 
 function drawButtons() {
   const picked = load('picked');
@@ -58,12 +76,48 @@ function blocked() {
 function groceries(place) {
   const status = document.querySelector('[role="status"]');
   let all = [];
+  let amounts = new Map();
 
   // The button that was used is gone after a redraw, so say what happened and move on from it.
   const moveOn = (message, at) => {
-    const left = place.querySelectorAll('li.row .button');
+    const left = place.querySelectorAll('.remove');
     (left[Math.min(at, left.length - 1)] ?? place.querySelector('p')).focus();
     status.textContent = message;
+  };
+
+  // The amounts that a change made different pop, so that it is clear what it did.
+  const popChanged = (before) => {
+    for (const [id, { text, shown }] of amounts) if (before.has(id) && before.get(id).text !== text) pop(shown, 1.25);
+  };
+
+  // The buttons that change how many times a recipe is made.
+  const stepper = ({ id, title, servings }, times) => {
+    const change = (by, sign, words) => {
+      const button = element('button', { type: 'button', className: 'button', textContent: sign });
+      const possible = times + by >= 1 && times + by <= MOST;
+      button.setAttribute('aria-label', `${words}: ${title}`);
+      // Not `disabled`, which would throw a keyboard user off the button at the limit.
+      button.setAttribute('aria-disabled', !possible);
+      button.addEventListener('click', () => {
+        if (!possible) return;
+        const before = amounts;
+        saveTimes(id, times + by);
+        draw();
+        popChanged(before);
+        const group = [...place.querySelectorAll('.times')].find((one) => one.dataset.id === id);
+        pop(group.querySelector('.number'));
+        group.querySelector(by < 0 ? '.button' : '.button:last-child').focus();
+        const total = servings ? `, ${servingsText(servings * (times + by))}` : '';
+        status.textContent = `${title}: ${times + by} times the recipe${total}.`;
+      });
+      return button;
+    };
+    const number = element('span', { className: 'number', textContent: `${times}×` });
+    const group = element('span', { className: 'times' }, change(-1, '−', 'Make less'), number, change(1, '+', 'Make more'));
+    group.dataset.id = id;
+    group.role = 'group';
+    group.ariaLabel = `How many times to make ${title}`;
+    return group;
   };
 
   const draw = () => {
@@ -72,7 +126,9 @@ function groceries(place) {
     drawButtons();
 
     // A tick is for an item and how much of it, so it goes when either no longer applies.
-    const combined = combine(chosen.map(({ ingredients }) => ingredients));
+    const times = loadTimes();
+    const combined = combine(chosen.map(({ id, ingredients }) => multiply(ingredients, times.get(id) ?? 1)));
+    amounts = new Map();
     const tickKey = ({ id, amount }) => JSON.stringify([id, amount]);
     const stored = load('ticked');
     const ticked = new Set(combined.map(tickKey).filter((key) => stored.has(key)));
@@ -86,39 +142,67 @@ function groceries(place) {
       return;
     }
 
-    const recipes = chosen.map(({ id, title, url }, at) => {
-      const remove = element('button', { type: 'button', className: 'button', textContent: 'Remove' });
+    const recipes = chosen.map((recipe, at) => {
+      const { id, title, url, servings } = recipe;
+      const many = times.get(id) ?? 1;
+      const remove = element('button', { type: 'button', className: 'button remove', textContent: 'Remove' });
       remove.setAttribute('aria-label', `Remove ${title}`);
       remove.addEventListener('click', () => {
         toggle('picked', id);
         draw();
         moveOn(`Removed ${title}.`, at);
       });
-      return element('li', { className: 'row' }, element('a', { href: url, textContent: title }), remove);
+      const name = element('span', {}, element('a', { href: url, textContent: title }));
+      if (servings) name.append(element('span', { className: 'servings muted', textContent: servingsText(servings * many) }));
+      const controls = element('span', { className: 'controls' }, stepper(recipe, many), remove);
+      return element('li', { className: 'row' }, name, controls);
     });
+    const left = element('p', { className: 'left muted' });
+    const countLeft = () => {
+      const count = combined.length - load('ticked').size;
+      left.textContent = count ? `${count} left` : 'All done!';
+      return count;
+    };
+    countLeft();
     const items = combined.map((one) => {
       const key = tickKey(one);
       const box = element('input', { type: 'checkbox', checked: ticked.has(key) });
-      box.addEventListener('change', () => toggle('ticked', key));
+      box.addEventListener('change', () => {
+        toggle('ticked', key);
+        const count = countLeft();
+        pop(left, 1.2);
+        status.textContent = count ? '' : 'All done! Everything is ticked.';
+        if (!box.checked) return;
+        pop(box);
+        crumbs(box, count ? 8 : 28);
+        if (!count) crumbs(left, 28);
+      });
       const name = element('span', { className: 'item', textContent: one.item });
       const amount = element('span', { className: 'muted', textContent: one.amount });
+      amounts.set(one.id, { text: one.amount, shown: amount });
       return element('li', {}, element('label', { className: 'tick' }, box, name, amount));
     });
     const clear = element('button', { type: 'button', className: 'button', textContent: 'Start a new list' });
     clear.addEventListener('click', () => {
       save('picked', []);
       save('ticked', []);
+      save('times', []);
       draw();
       moveOn('Started a new list.', 0);
     });
 
     place.replaceChildren(
-      element('section', {}, element('h2', { textContent: 'To buy' }), element('ul', { className: 'rows' }, ...items)),
       element(
         'section',
         {},
         element('h2', { textContent: 'For these recipes' }),
         element('ul', { className: 'rows' }, ...recipes),
+      ),
+      element(
+        'section',
+        {},
+        element('div', { className: 'row tally' }, element('h2', { textContent: 'To buy' }), left),
+        element('ul', { className: 'rows' }, ...items),
       ),
       clear,
     );
@@ -155,7 +239,9 @@ function redraw() {
 for (const button of document.querySelectorAll('[data-pick]')) {
   button.addEventListener('click', () => {
     toggle('picked', button.dataset.pick);
+    saveTimes(button.dataset.pick, 1);
     drawButtons();
+    for (const count of document.querySelectorAll('[data-count]')) pop(count);
   });
 }
 // The picks may have changed while this page was away: restored by Back, or changed in another tab.

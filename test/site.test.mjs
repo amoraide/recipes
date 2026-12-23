@@ -117,7 +117,7 @@ test('styles and scripts are asked for by a version taken from their content', a
       assert.match(html, new RegExp(`(href|src)="(/recipes/)?${name}\\?v=${await hash(name)}"`), `${file}: ${name}`);
   }
   const script = await readFile(path.join(built, 'app.js'), 'utf8');
-  assert.ok(script.includes(`from './groceries.mjs?v=${await hash('groceries.mjs')}'`));
+  for (const name of ['groceries.mjs', 'lively.mjs']) assert.ok(script.includes(`from './${name}?v=${await hash(name)}'`), name);
 });
 
 test('a tick goes when the amount changes or the item leaves the list', async (t) => {
@@ -301,6 +301,143 @@ test('after removing, focus moves on and the change is announced', async (t) => 
   assert.equal(await status.textContent(), 'Started a new list.');
 });
 
+// Counts movements that a tap starts, other than the design system's own.
+const countMoves = () => {
+  window.moves = 0;
+  const real = Element.prototype.animate;
+  Element.prototype.animate = function (...how) {
+    window.moves += 1;
+    return real.apply(this, how);
+  };
+};
+
+test('ticking counts down, throws crumbs that clean up, and says when all is done', async (t) => {
+  const tab = await visit(t, {}, countMoves);
+  await tab.goto(origin);
+  await tab.click('[data-pick="tacos"]');
+  assert.equal(await tab.evaluate(() => window.moves), 1, 'the number of recipes pops');
+  await tab.goto(groceries);
+  const boxes = tab.locator('.tick input');
+  await boxes.first().waitFor();
+  const total = await boxes.count();
+  const left = tab.locator('.left');
+  assert.equal(await left.textContent(), `${total} left`);
+
+  await boxes.first().check();
+  assert.equal(await left.textContent(), `${total - 1} left`);
+  assert.ok((await tab.evaluate(() => window.moves)) > 2, 'nothing moves');
+  const plate = await tab.evaluate(() => {
+    const made = document.querySelector('.crumbs');
+    return made && [getComputedStyle(made).pointerEvents, made.ariaHidden];
+  });
+  assert.deepEqual(plate, ['none', 'true'], 'crumbs take taps or are read out');
+  await boxes.first().uncheck();
+  assert.equal(await left.textContent(), `${total} left`);
+
+  // Faster than the crumbs fall, so they must not take the taps.
+  for (const box of await boxes.all()) await box.click();
+  assert.equal(await left.textContent(), 'All done!');
+  assert.match(await tab.getByRole('status').textContent(), /^All done!/);
+  await tab.waitForFunction(() => !document.querySelector('.crumbs'));
+  await tab.reload();
+  await boxes.first().waitFor();
+  assert.equal(await left.textContent(), 'All done!');
+  assert.equal(await tab.evaluate(() => window.moves), 0, 'no party for an old list');
+});
+
+test('making a recipe more than once multiplies its amounts and servings', async (t) => {
+  const tab = await visit(t);
+  await tab.goto(origin);
+  for (const id of ['chili', 'tacos']) await tab.click(`[data-pick="${id}"]`);
+  await tab.goto(groceries);
+  const row = tab.locator('.rows > .row', { hasText: 'Tacos' });
+  const mince = tab.locator('.tick', { hasText: 'Beef mince' });
+  const more = tab.getByRole('button', { name: 'Make more: Tacos' });
+  const less = tab.getByRole('button', { name: 'Make less: Tacos' });
+  await row.waitFor();
+  assert.match(await row.innerText(), /2 servings/);
+  assert.match(await mince.innerText(), /750 g/);
+  assert.equal(await less.getAttribute('aria-disabled'), 'true', 'it cannot be made zero times');
+
+  await more.focus();
+  await tab.keyboard.press('Enter');
+  assert.match(await row.innerText(), /4 servings/);
+  assert.match(await mince.innerText(), /1 kg/, '500 g for chili and twice 250 g for tacos');
+  assert.equal(await tab.evaluate(() => document.activeElement.ariaLabel), 'Make more: Tacos', 'focus is lost');
+  assert.equal(await tab.getByRole('status').textContent(), 'Tacos: 2 times the recipe, 4 servings.');
+
+  await tab.reload();
+  await row.waitFor();
+  assert.match(await row.innerText(), /2×/, 'the number is forgotten');
+  await less.click();
+  assert.match(await row.innerText(), /2 servings/);
+
+  // Taking a recipe off the list forgets its number.
+  await more.click();
+  await tab.getByRole('button', { name: 'Remove Tacos' }).click();
+  await tab.goto(origin);
+  await tab.click('[data-pick="tacos"]');
+  await tab.goto(groceries);
+  await row.waitFor();
+  assert.match(await row.innerText(), /1×/);
+});
+
+test('a broken or huge saved number counts as one', async (t) => {
+  for (const saved of ['[["tacos",-3]]', '[["tacos",1e9]]', '[["tacos","2"]]', '["tacos"]', '{']) {
+    const tab = await visit(
+      t,
+      {},
+      `localStorage.setItem('recipes.picked', '["tacos"]'); localStorage.setItem('recipes.times', '${saved}')`,
+    );
+    await tab.goto(groceries);
+    await tab.getByText('1×').waitFor();
+    assert.match(await tab.locator('.tick', { hasText: 'Beef mince' }).innerText(), /250 g/);
+  }
+});
+
+test('the count stays in sight below the bar, down a long list', async (t) => {
+  for (const [width, height, size] of [
+    [390, 500, 'normal'],
+    [844, 390, 'normal'],
+    [320, 500, 'extra-large'],
+  ]) {
+    const tab = await visit(t, { viewport: { width, height } }, `localStorage.setItem('text-size', '${size}')`);
+    await tab.goto(origin);
+    for (const id of ['chili', 'tacos']) await tab.click(`[data-pick="${id}"]`);
+    await tab.goto(groceries);
+    await tab.locator('.tick').last().waitFor();
+    await tab.evaluate(() => {
+      const last = [...document.querySelectorAll('.tick')].at(-1);
+      scrollBy({ top: last.getBoundingClientRect().bottom - innerHeight, behavior: 'instant' });
+    });
+    const [bar, count] = await tab.evaluate(() =>
+      ['body > header', '.tally'].map((name) => {
+        const { top, bottom } = document.querySelector(name).getBoundingClientRect();
+        return { top, bottom };
+      }),
+    );
+    const gap = count.top - Math.max(0, bar.bottom);
+    assert.ok(Math.abs(gap) <= 2, `${gap}px between the bar and the count at ${width} by ${height}`);
+  }
+});
+
+test('ticking moves nothing with less motion, but still counts', async (t) => {
+  for (const [why, options, setting] of [
+    ['the setting', {}, () => localStorage.setItem('motion', 'less')],
+    ['the device', { reducedMotion: 'reduce' }, () => {}],
+  ]) {
+    const tab = await visit(t, options, countMoves);
+    await tab.addInitScript(setting);
+    await tab.goto(origin);
+    await tab.click('[data-pick="tacos"]');
+    await tab.goto(groceries);
+    const boxes = tab.locator('.tick input');
+    await boxes.first().check();
+    assert.equal(await tab.locator('.left').textContent(), `${(await boxes.count()) - 1} left`);
+    assert.equal(await tab.evaluate(() => window.moves + document.querySelectorAll('.crumbs').length), 0, `${why} is ignored`);
+  }
+});
+
 test('a pick button says whether the recipe is on the list', async (t) => {
   const tab = await visit(t);
   await tab.goto(origin);
@@ -317,9 +454,14 @@ test('a pick button says whether the recipe is on the list', async (t) => {
 });
 
 test('the biggest text fits a small phone, with the settings open', async (t) => {
-  const tab = await visit(t, { viewport: { width: 320, height: 640 } });
+  const tab = await visit(
+    t,
+    { viewport: { width: 320, height: 640 } },
+    `localStorage.setItem('recipes.picked', '["chili","tacos"]')`,
+  );
   for (const file of ['', 'chili.html', 'groceries.html']) {
     await tab.goto(origin + file);
+    if (file === 'groceries.html') await tab.locator('.controls').first().waitFor();
     await tab.getByRole('button', { name: 'Settings' }).click();
     await tab.getByRole('radio', { name: 'Extra large' }).check();
     assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).fontSize), '20.8px');

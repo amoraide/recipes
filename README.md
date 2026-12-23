@@ -17,7 +17,7 @@ flowchart LR
 - `content/`: one file per recipe. `chili.json` shows every field in use.
 - `.pages.yml`: the fields of the editing form.
 - `src/recipe.mjs`: checks recipe files and applies variations.
-- `src/client/`: what the browser runs. `groceries.mjs` adds up the ingredients.
+- `src/client/`: what the browser runs. `groceries.mjs` multiplies and adds up the ingredients, and `lively.mjs` holds the small movements, which stop with less motion.
 - `src/pages.mjs`: the pages, with the bar at the top. The bar is the same on my personal site and my game, so change its links in all three projects.
 - `vendor/design-system/`: a copy of the shared look. Change it in the design-system project, whose `npm run release` opens a pull request here. To try a change first, run `npm run sync-design`.
 
@@ -37,6 +37,7 @@ Sign in at app.pagescms.org with GitHub and give it access to this repository on
 A new kind of field goes in both `.pages.yml` and `src/recipe.mjs`: the form deletes anything it has no field for.
 
 - A variation lists only what differs: `changed` ingredients (new or with a new amount) and `leftOut` ones.
+- `servings` is for making the recipe once. The grocery list multiplies it, and shows no servings without it.
 - Units: g, kg, ml, l, tsp, tbsp, cup, tin, clove, bunch, or none.
 - Use the same name for the same ingredient, or the grocery list shows it twice. Simple plurals are handled.
 - The build stops and names the file if something is wrong.
