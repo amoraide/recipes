@@ -1,0 +1,21 @@
+{
+  "files": {
+    "includes": ["**", "!dist", "!vendor", "!_site", "!node_modules", "!graphify-out"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 130
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single"
+    }
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        "noDescendingSpecificity": "off"
+      }
+    }
+  }
+}

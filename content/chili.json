@@ -1,0 +1,39 @@
+{
+  "title": "Chili",
+  "summary": "A sample recipe to try out the layout. The reviews are made up.",
+  "servings": 4,
+  "minutes": 60,
+  "ingredients": [
+    { "amount": 500, "unit": "g", "item": "Beef mince" },
+    { "amount": 2, "item": "Onions" },
+    { "amount": 2, "unit": "clove", "item": "Garlic" },
+    { "amount": 2, "unit": "tin", "item": "Chopped tomatoes" },
+    { "amount": 1, "unit": "tin", "item": "Kidney beans" },
+    { "amount": 2, "unit": "tsp", "item": "Ground cumin" },
+    { "amount": 1, "unit": "tsp", "item": "Chili powder" },
+    { "amount": 2, "unit": "tsp", "item": "Salt" }
+  ],
+  "steps": [
+    "Chop the onions and garlic. Fry them gently until soft.",
+    "Turn up the heat, add the mince and brown it.",
+    "Stir in the cumin, chili powder and salt.",
+    "Add the tomatoes and simmer for 30 minutes.",
+    "Add the beans and cook for 10 more minutes."
+  ],
+  "review": { "rating": 3, "notes": "Good base, but too salty and a bit flat." },
+  "variations": [
+    {
+      "title": "Less salt, plus chipotle",
+      "changed": [{ "amount": 1, "unit": "tsp", "item": "Salt" }, { "amount": 1, "unit": "tbsp", "item": "Chipotle paste" }],
+      "leftOut": ["Chili powder"],
+      "method": "Add the chipotle paste with the cumin.",
+      "review": { "rating": 5, "notes": "Much better. Smoky, and you can taste the tomatoes." }
+    },
+    {
+      "title": "Twice the beans, no beef",
+      "changed": [{ "amount": 2, "unit": "tin", "item": "Kidney beans" }],
+      "leftOut": ["Beef mince"],
+      "review": { "rating": 4, "notes": "Cheaper and quicker. Needs a longer simmer to thicken." }
+    }
+  ]
+}

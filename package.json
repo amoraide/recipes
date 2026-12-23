@@ -1,0 +1,17 @@
+{
+  "name": "recipes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "lint": "biome check .",
+    "sync-design": "node tools/sync-design.mjs",
+    "screenshots": "node tools/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "axe-core": "4.14.1",
+    "playwright": "1.66.1"
+  }
+}
