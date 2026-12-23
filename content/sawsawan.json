@@ -1,0 +1,22 @@
+{
+  "title": "Sawsawan",
+  "summary": "Filipino dipping sauce for fried and grilled food. Adapted from thefoodietakesflight.com.",
+  "servings": 3,
+  "minutes": 10,
+  "ingredients": [
+    { "amount": 4, "unit": "tbsp", "item": "Soy sauce" },
+    { "amount": 2, "unit": "tbsp", "item": "White vinegar" },
+    { "amount": 2, "unit": "tbsp", "item": "Water" },
+    { "amount": 0.5, "unit": "tbsp", "item": "Calamansi juice" },
+    { "item": "Black pepper" },
+    { "amount": 1, "unit": "tsp", "item": "Sugar" },
+    { "amount": 2, "item": "Bird's eye chilies" },
+    { "amount": 1, "item": "Tomato" },
+    { "amount": 1, "item": "Red onion" }
+  ],
+  "steps": [
+    "Stir the soy sauce, vinegar, water, calamansi juice, pepper and sugar together until the sugar dissolves. No calamansi? Use 1 tablespoon of lemon juice.",
+    "Dice the tomato and onion. Add them with the chilies and mix well.",
+    "Taste and adjust. It can take up to 2 teaspoons of sugar and 3 chilies."
+  ]
+}
