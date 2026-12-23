@@ -1,0 +1,26 @@
+{
+  "title": "Chicken tinola",
+  "summary": "Filipino chicken and ginger soup with green papaya and spinach. Adapted from kawalingpinoy.com.",
+  "ingredients": [
+    { "amount": 1, "unit": "tbsp", "item": "Cooking oil" },
+    { "amount": 1, "item": "Onion" },
+    { "amount": 3, "unit": "clove", "item": "Garlic" },
+    { "amount": 2, "item": "Ginger, thumb-sized pieces" },
+    { "amount": 1.5, "unit": "kg", "item": "Whole chicken" },
+    { "amount": 2, "unit": "tbsp", "item": "Fish sauce" },
+    { "amount": 5, "unit": "cup", "item": "Water" },
+    { "amount": 1, "item": "Green papaya" },
+    { "amount": 1, "unit": "bunch", "item": "Spinach" },
+    { "item": "Salt" },
+    { "item": "Black pepper" }
+  ],
+  "steps": [
+    "Cut the chicken into serving pieces. Thinly slice the onion and mince the garlic. Peel and seed the papaya, then cut it into 5 cm wedges. Trim the spinach stems.",
+    "Heat the oil in a pot over medium heat. Cook the onion, ginger and garlic until soft.",
+    "Add the chicken and cook for 5 to 7 minutes, stirring now and then, until it changes color and the juices run clear.",
+    "Stir in the fish sauce and cook for 1 to 2 minutes.",
+    "Pour in the water and bring to a boil, skimming off any foam. Cover and simmer on low for 30 to 35 minutes, until the chicken is cooked through.",
+    "Add the papaya and cook for at least 3 minutes, until tender but still a little crisp.",
+    "Season with salt and pepper. Push the spinach into the broth, cook until just wilted and serve hot."
+  ]
+}

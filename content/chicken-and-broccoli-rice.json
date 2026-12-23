@@ -1,0 +1,17 @@
+{
+  "title": "Chicken and broccoli rice",
+  "summary": "Pan-fried chicken thighs and steamed broccoli on rice, with oyster sauce.",
+  "ingredients": [
+    { "amount": 6, "item": "Chicken thighs" },
+    { "amount": 250, "unit": "g", "item": "Broccoli florets" },
+    { "amount": 3, "unit": "cup", "item": "Rice" },
+    { "amount": 1, "unit": "tsp", "item": "Minced garlic" },
+    { "amount": 3, "unit": "tsp", "item": "Oyster sauce" }
+  ],
+  "steps": [
+    "Boil the rice.",
+    "Pan-fry the chicken thighs with the garlic until cooked through.",
+    "Steam the broccoli.",
+    "Put the chicken and broccoli on top of the rice, then add the oyster sauce."
+  ]
+}
