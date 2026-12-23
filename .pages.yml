@@ -1,0 +1,72 @@
+# The editing form, read by Pages CMS (app.pagescms.org). Saving commits straight to this repository.
+# Field names must match what src/recipe.mjs reads. test/form.test.mjs checks that they do.
+
+# No photo uploads: Pages CMS keeps the hidden location data phones put in photos.
+media: []
+
+content:
+  - name: recipes
+    label: Recipes
+    type: collection
+    path: content
+    filename: "{primary}.json"
+    subfolders: false
+    create: { label: Add a recipe }
+    commit: { identity: app } # Not "user": that would put a name and email in public history.
+    view:
+      primary: title
+      fields: [title, summary]
+    fields:
+      - { name: title, label: Name, type: string, required: true }
+      - { name: summary, label: One line about it, type: string }
+      - { name: servings, label: Serves, type: number, options: { min: 1, step: 1 } }
+      - { name: minutes, label: Minutes, type: number, options: { min: 1, step: 1 } }
+
+      - name: ingredients
+        label: Ingredients
+        description: Use the same name for the same ingredient in every recipe, so the grocery list can add them up.
+        type: object
+        required: true
+        list: { min: 1 }
+        fields: &ingredient
+          - { name: item, label: Ingredient, type: string, required: true }
+          - { name: amount, label: Amount, type: number, options: { min: 0.01, step: 0.01 } }
+          - name: unit
+            label: Unit
+            description: Leave empty for things you count, like 2 onions.
+            type: select
+            options:
+              values: [g, kg, ml, l, tsp, tbsp, cup, tin, clove, bunch]
+
+      - { name: steps, label: Steps, type: text, required: true, list: { min: 1 } }
+
+      - name: review
+        label: My review
+        type: object
+        fields: &review
+          - name: rating
+            label: Stars (1 to 5)
+            type: number
+            required: true
+            options: { min: 1, max: 5, step: 1 }
+          - { name: notes, label: What I thought, type: text }
+
+      - name: variations
+        label: Variations I tried
+        type: object
+        list: true
+        fields:
+          - { name: title, label: Name, type: string, required: true }
+          - name: changed
+            label: Added or changed ingredients
+            description: Only what differs. To change an amount, use the same name as in the original.
+            type: object
+            list: true
+            fields: *ingredient
+          - name: leftOut
+            label: Left out
+            description: Names of ingredients from the original.
+            type: string
+            list: true
+          - { name: method, label: What I did differently, type: text }
+          - { name: review, label: My review, type: object, fields: *review }
