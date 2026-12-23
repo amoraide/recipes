@@ -1,0 +1,20 @@
+{
+  "title": "Tacos",
+  "summary": "A second sample recipe, so the grocery list has something to combine.",
+  "servings": 2,
+  "minutes": 25,
+  "ingredients": [
+    { "amount": 250, "unit": "g", "item": "Beef mince" },
+    { "amount": 1, "item": "Onion" },
+    { "amount": 1, "unit": "tsp", "item": "Ground cumin" },
+    { "amount": 6, "item": "Corn tortillas" },
+    { "amount": 1, "item": "Lime" },
+    { "item": "Fresh coriander" }
+  ],
+  "steps": [
+    "Fry half the onion, then add the mince and cumin and brown well.",
+    "Warm the tortillas in a dry pan.",
+    "Fill them, then top with the rest of the onion, coriander and lime."
+  ],
+  "review": { "rating": 4, "notes": "Quick and reliable." }
+}

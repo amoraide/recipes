@@ -1,6 +1,6 @@
 {
   "files": {
-    "includes": ["**", "!dist", "!vendor", "!_site", "!node_modules", "!graphify-out"]
+    "includes": ["**", "!dist", "!vendor", "!content", "!_site", "!node_modules", "!graphify-out"]
   },
   "formatter": {
     "indentStyle": "space",

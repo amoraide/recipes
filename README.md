@@ -38,7 +38,14 @@ A new kind of field goes in both `.pages.yml` and `src/recipe.mjs`: the form del
 - Use the same name for the same ingredient, or the grocery list shows it twice. Simple plurals are handled.
 - The build stops and names the file if something is wrong.
 
+## Publishing
+
+Every change to `main` is checked and published by `.github/workflows/pages.yml`, but only while the repository is public.
+If a recipe has a mistake, the last good version stays online and the run in the Actions tab names the file.
+The browser tests use `test/sample/`, so real recipes can be changed freely.
+
 ## Not done yet
 
-- The two recipes are samples, and publishing is not set up.
+- The recipes are samples.
+- The repository is private, so nothing is published yet.
 - The form has no photo field: Pages CMS does not remove the location data phones hide in photos.

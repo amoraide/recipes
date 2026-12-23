@@ -29,7 +29,9 @@ test('the form offers exactly the units the grocery list can add up', () => {
 });
 
 test('the form has a field for everything in every recipe', async () => {
-  for (const recipe of await readRecipes()) assert.deepEqual(unknown(recipes.fields, recipe), [], recipe.title);
+  const sample = path.join(import.meta.dirname, 'sample');
+  for (const recipe of [...(await readRecipes()), ...(await readRecipes(sample))])
+    assert.deepEqual(unknown(recipes.fields, recipe), [], recipe.title);
   assert.deepEqual(unknown(recipes.fields, { title: 'Soup', variations: [{ colour: 'red' }] }), ['variations.colour']);
 });
 

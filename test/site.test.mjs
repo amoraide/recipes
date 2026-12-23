@@ -8,6 +8,9 @@ import axe from 'axe-core';
 import { build } from '../src/build.mjs';
 import { openSite, origin } from './browser.mjs';
 
+// Fixed recipes, so that editing or deleting real ones never breaks these tests.
+const sample = path.join(import.meta.dirname, 'sample');
+
 let folder;
 let site;
 let page;
@@ -15,7 +18,7 @@ const errors = [];
 
 before(async () => {
   folder = await mkdtemp(path.join(tmpdir(), 'recipes-'));
-  await build(path.join(folder, 'site'));
+  await build(path.join(folder, 'site'), sample);
   site = await openSite(path.join(folder, 'site'), { viewport: { width: 390, height: 844 }, bypassCSP: false });
   page = await site.context.newPage();
   page.on('pageerror', (error) => errors.push(error.message));
