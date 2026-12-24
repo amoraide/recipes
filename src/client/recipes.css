@@ -249,6 +249,11 @@
   display: block;
 }
 
+/* Above the count, which would otherwise paint over the bar where its list ends. */
+body > header {
+  z-index: 2;
+}
+
 /* The count stays in sight down a long list, below the bar wherever the bar stays too. */
 .tally {
   position: sticky;
