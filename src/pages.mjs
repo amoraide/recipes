@@ -46,9 +46,22 @@ function page({ file, title, description, current, body, root = '' }) {
   <header>
     <nav aria-label="Main">
       <a class="name" href="/">Angelo<span> Romualdo</span></a>
+      <a href="/">Home</a>
       <a href="/about.html">About</a>
-      <a href="/recipes/" aria-current="${current === 'index.html' ? 'page' : 'true'}">Recipes</a>
-      <a href="/swarm-503/">Game</a>
+      <button type="button" popovertarget="menu" aria-current="true">Projects</button>
+      <div class="menu" id="menu" popover>
+        <p id="menu-recipes">Recipes</p>
+        <ul aria-labelledby="menu-recipes">
+          <li><a href="/recipes-details.html">Project details</a></li>
+          <li><a href="/recipes/" aria-current="${current === 'index.html' ? 'page' : 'true'}">Open recipes</a></li>
+        </ul>
+        <p id="menu-swarm-503">Swarm 503</p>
+        <ul aria-labelledby="menu-swarm-503">
+          <li><a href="/swarm-503-details.html">Project details</a></li>
+          <li><a href="/swarm-503-leaderboards.html">Leaderboards</a></li>
+          <li><a href="/swarm-503/">Play</a></li>
+        </ul>
+      </div>
     </nav>
   </header>
   <main>

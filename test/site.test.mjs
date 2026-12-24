@@ -180,7 +180,12 @@ test('a missing page at any depth still has its style and a way to the list', as
     .locator('[href], [src]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('href') ?? one.getAttribute('src')));
   assert.deepEqual(
-    addresses.filter((address) => !['/', '/about.html', '/swarm-503/'].includes(address) && !address.startsWith('/recipes/')),
+    addresses.filter(
+      (address) =>
+        !address.startsWith('/swarm-503') &&
+        !['/', '/about.html', '/recipes-details.html'].includes(address) &&
+        !address.startsWith('/recipes/'),
+    ),
     [],
   );
   assert.equal(await tab.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
@@ -210,9 +215,13 @@ test('every page has the shared bar and says how to show it when shared', async 
       bar.map(([, to, name]) => [to, name.replace(/<[^>]+>/g, '')]),
       [
         ['/', 'Angelo Romualdo'],
+        ['/', 'Home'],
         ['/about.html', 'About'],
-        ['/recipes/', 'Recipes'],
-        ['/swarm-503/', 'Game'],
+        ['/recipes-details.html', 'Project details'],
+        ['/recipes/', 'Open recipes'],
+        ['/swarm-503-details.html', 'Project details'],
+        ['/swarm-503-leaderboards.html', 'Leaderboards'],
+        ['/swarm-503/', 'Play'],
       ],
       file,
     );
