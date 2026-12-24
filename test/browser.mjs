@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
 
-export const origin = 'https://amoraide.github.io/recipes/';
+export const origin = 'https://recipes.amoraide.dev/';
 const TYPES = {
   '.html': 'text/html',
   '.css': 'text/css',

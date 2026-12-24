@@ -114,7 +114,7 @@ test('styles and scripts are asked for by a version taken from their content', a
   for (const file of (await readdir(built)).filter((name) => name.endsWith('.html'))) {
     const html = await readFile(path.join(built, file), 'utf8');
     for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'app.js'])
-      assert.match(html, new RegExp(`(href|src)="(/recipes/)?${name}\\?v=${await hash(name)}"`), `${file}: ${name}`);
+      assert.match(html, new RegExp(`(href|src)="/?${name}\\?v=${await hash(name)}"`), `${file}: ${name}`);
   }
   const script = await readFile(path.join(built, 'app.js'), 'utf8');
   for (const name of ['groceries.mjs', 'lively.mjs']) assert.ok(script.includes(`from './${name}?v=${await hash(name)}'`), name);
@@ -182,9 +182,9 @@ test('a missing page at any depth still has its style and a way to the list', as
   assert.deepEqual(
     addresses.filter(
       (address) =>
-        !address.startsWith('/swarm-503') &&
-        !['/', '/about.html', '/recipes-details.html'].includes(address) &&
-        !address.startsWith('/recipes/'),
+        !address.startsWith('/') &&
+        !address.startsWith('https://amoraide.dev/') &&
+        ![origin, 'https://game.amoraide.dev/'].includes(address),
     ),
     [],
   );
@@ -214,14 +214,14 @@ test('every page has the shared bar and says how to show it when shared', async 
     assert.deepEqual(
       bar.map(([, to, name]) => [to, name.replace(/<[^>]+>/g, '')]),
       [
-        ['/', 'Angelo Romualdo'],
-        ['/', 'Home'],
-        ['/about.html', 'About'],
-        ['/recipes-details.html', 'Project details'],
-        ['/recipes/', 'Open recipes'],
-        ['/swarm-503-details.html', 'Project details'],
-        ['/swarm-503-leaderboards.html', 'Leaderboards'],
-        ['/swarm-503/', 'Play'],
+        ['https://amoraide.dev/', 'Angelo Romualdo'],
+        ['https://amoraide.dev/', 'Home'],
+        ['https://amoraide.dev/about.html', 'About'],
+        ['https://amoraide.dev/recipes-details.html', 'Project details'],
+        [origin, 'Open recipes'],
+        ['https://amoraide.dev/swarm-503-details.html', 'Project details'],
+        ['https://amoraide.dev/swarm-503-leaderboards.html', 'Leaderboards'],
+        ['https://game.amoraide.dev/', 'Play'],
       ],
       file,
     );

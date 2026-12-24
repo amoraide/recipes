@@ -1,6 +1,6 @@
 # Recipes
 
-Live at https://amoraide.github.io/recipes/.
+Live at https://recipes.amoraide.dev/.
 
 A small website for recipes, the variations tried, a review of each, and one grocery list for whatever is picked.
 Anyone can read it. Only people who can change this repository can add recipes.
