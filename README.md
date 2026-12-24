@@ -19,6 +19,7 @@ flowchart LR
 - `src/recipe.mjs`: checks recipe files and applies variations.
 - `src/client/`: what the browser runs. `groceries.mjs` multiplies and adds up the ingredients, and `lively.mjs` holds the small movements, which stop with less motion.
 - `src/pages.mjs`: the pages, with the bar at the top. The bar is the same on my personal site and my game, so change its links in all three projects.
+- The footer and the account link in the bar are shared too. `footer.html` goes into every page, and `account.js` asks `auth.amoraide.dev` who is signed in.
 - `vendor/design-system/`: a copy of the shared look. Change it in the design-system project, whose `npm run release` opens a pull request here. To try a change first, run `npm run sync-design`.
 
 ## Commands
@@ -47,6 +48,7 @@ A new kind of field goes in both `.pages.yml` and `src/recipe.mjs`: the form del
 Every change to `main` is checked and published by `.github/workflows/pages.yml`, but only while the repository is public.
 If a recipe has a mistake, the last good version stays online and the run in the Actions tab names the file.
 The build adds a content hash to the style and script addresses, so no one gets an old saved copy.
+Publishing stops while the footer's support address is not filled in (`tools/check-publish.mjs`). Fill it in in the design-system project.
 The browser tests use `test/sample/`, so real recipes can be changed freely.
 
 ## Not done yet

@@ -1,4 +1,5 @@
 // Writes the HTML pages. Every value from a recipe file goes through `safe`.
+import { readFileSync } from 'node:fs';
 import { amountText } from './client/groceries.mjs';
 import { slug, versions } from './recipe.mjs';
 
@@ -6,11 +7,14 @@ const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
 export const safe = (value) => String(value).replace(/[&<>"']/g, (one) => ENTITIES[one]);
 
 const POLICY =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://auth.amoraide.dev; base-uri 'none'; form-action 'none'";
 
 export const SITE = 'https://recipes.amoraide.dev/';
 const HOME = 'https://amoraide.dev';
 const GAME = 'https://game.amoraide.dev/';
+const ACCOUNT = 'https://auth.amoraide.dev/';
+// The links to every project, the same on each, copied from the design-system project.
+const FOOTER = readFileSync(new URL('../vendor/design-system/footer.html', import.meta.url), 'utf8').trim();
 
 // What a link to the page shows when it is shared. The list's address is the folder itself.
 const sharing = (file, title, description) => {
@@ -42,6 +46,7 @@ function page({ file, title, description, current, body, root = '' }) {
   <link rel="stylesheet" href="${root}design-system.css">
   <link rel="stylesheet" href="${root}recipes.css">
   <script src="${root}theme.js"></script>
+  <script src="${root}account.js" defer></script>
   <script type="module" src="${root}app.js"></script>
 </head>
 <body>
@@ -65,6 +70,7 @@ function page({ file, title, description, current, body, root = '' }) {
         </ul>
       </div>
     </nav>
+    <a class="account" href="${ACCOUNT}">Sign in</a>
   </header>
   <main>
 <nav class="tabs" aria-label="Recipes">
@@ -73,6 +79,10 @@ function page({ file, title, description, current, body, root = '' }) {
 </nav>
 ${body}
   </main>
+  <footer>
+${FOOTER}
+<p>Made with AI. <a href="https://github.com/amoraide/recipes" target="_blank" rel="noopener">See the source</a>.</p>
+  </footer>
 </body>
 </html>
 `;

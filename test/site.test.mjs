@@ -7,7 +7,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import axe from 'axe-core';
 import { build } from '../src/build.mjs';
-import { openSite, origin, serve } from './browser.mjs';
+import { openSite, origin, serve, someone } from './browser.mjs';
 
 // Fixed recipes, so that editing or deleting real ones never breaks these tests.
 const sample = path.join(import.meta.dirname, 'sample');
@@ -81,21 +81,24 @@ test('every page is accessible in light and dark, fits a phone and logs no error
 });
 
 // A tab with nothing stored, so that each test stands on its own.
-async function visit(t, options = {}, setup) {
+async function visit(t, options = {}, setup, account) {
   const context = await site.browser.newContext({ viewport: { width: 390, height: 844 }, ...options });
   t.after(() => context.close());
-  await serve(context, path.join(folder, 'site'));
+  await serve(context, path.join(folder, 'site'), account);
   if (setup) await context.addInitScript(setup);
   return context.newPage();
 }
 
 const groceries = `${origin}groceries.html`;
 
+const choose = (tab, value) =>
+  tab.context().addCookies([{ name: 'settings', value, domain: '.amoraide.dev', path: '/', secure: true }]);
+
 test('the recipes are always checked with the server, so a new pick is not forgotten', async (t) => {
   const tab = await visit(t, {}, () => {
     const real = window.fetch;
     window.fetch = (url, options) => {
-      window.cacheModes = [...(window.cacheModes ?? []), options?.cache ?? 'default'];
+      if (url === 'recipes.json') window.cacheModes = [...(window.cacheModes ?? []), options?.cache ?? 'default'];
       return real(url, options);
     };
   });
@@ -113,7 +116,7 @@ test('styles and scripts are asked for by a version taken from their content', a
       .slice(0, 8);
   for (const file of (await readdir(built)).filter((name) => name.endsWith('.html'))) {
     const html = await readFile(path.join(built, file), 'utf8');
-    for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'app.js'])
+    for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'account.js', 'app.js'])
       assert.match(html, new RegExp(`(href|src)="/?${name}\\?v=${await hash(name)}"`), `${file}: ${name}`);
   }
   const script = await readFile(path.join(built, 'app.js'), 'utf8');
@@ -179,14 +182,12 @@ test('a missing page at any depth still has its style and a way to the list', as
   const addresses = await tab
     .locator('[href], [src]')
     .evaluateAll((all) => all.map((one) => one.getAttribute('href') ?? one.getAttribute('src')));
+  const footer = await readFile(path.join(import.meta.dirname, '../vendor/design-system/footer.html'), 'utf8');
+  const mail = [...footer.matchAll(/href="([^"]+)"/g)].map(([, to]) => to).filter((to) => !to.startsWith('https://'));
+  assert.equal(mail.length, 1, `the footer's mail link: ${mail}`);
   assert.deepEqual(
-    addresses.filter(
-      (address) =>
-        !address.startsWith('/') &&
-        !address.startsWith('https://amoraide.dev/') &&
-        ![origin, 'https://game.amoraide.dev/'].includes(address),
-    ),
-    [],
+    addresses.filter((address) => !address.startsWith('/') && !address.startsWith('https://')),
+    mail,
   );
   assert.equal(await tab.locator('meta[name="robots"]').getAttribute('content'), 'noindex');
   assert.equal(await tab.locator('link[rel="canonical"]').count(), 0);
@@ -222,6 +223,7 @@ test('every page has the shared bar and says how to show it when shared', async 
         ['https://amoraide.dev/swarm-503-details.html', 'Project details'],
         ['https://amoraide.dev/swarm-503-leaderboards.html', 'Leaderboards'],
         ['https://game.amoraide.dev/', 'Play'],
+        ['https://auth.amoraide.dev/', 'Sign in'],
       ],
       file,
     );
@@ -410,8 +412,10 @@ test('the count stays in sight below the bar, down a long list', async (t) => {
     [844, 390, 'normal'],
     [320, 500, 'extra-large'],
   ]) {
-    const tab = await visit(t, { viewport: { width, height } }, `localStorage.setItem('text-size', '${size}')`);
+    const tab = await visit(t, { viewport: { width, height } });
+    if (size !== 'normal') await choose(tab, `text-size.${size}`);
     await tab.goto(origin);
+    assert.equal(await tab.evaluate(() => document.documentElement.dataset.textSize ?? 'normal'), size);
     for (const id of ['chili', 'tacos']) await tab.click(`[data-pick="${id}"]`);
     await tab.goto(groceries);
     await tab.locator('.tick').last().waitFor();
@@ -432,11 +436,11 @@ test('the count stays in sight below the bar, down a long list', async (t) => {
 
 test('ticking moves nothing with less motion, but still counts', async (t) => {
   for (const [why, options, setting] of [
-    ['the setting', {}, () => localStorage.setItem('motion', 'less')],
-    ['the device', { reducedMotion: 'reduce' }, () => {}],
+    ['the setting', {}, 'motion.less'],
+    ['the device', { reducedMotion: 'reduce' }],
   ]) {
     const tab = await visit(t, options, countMoves);
-    await tab.addInitScript(setting);
+    if (setting) await choose(tab, setting);
     await tab.goto(origin);
     await tab.click('[data-pick="tacos"]');
     await tab.goto(groceries);
@@ -514,9 +518,134 @@ test('a broken recipe stops the build and names the file', async () => {
 
 test('the copied design matches the design-system project', async (t) => {
   const repo = path.resolve(import.meta.dirname, '..');
-  for (const file of ['design-system.css', 'theme.js']) {
+  for (const file of ['design-system.css', 'theme.js', 'account.js', 'footer.html']) {
     const source = await readFile(path.join(repo, '../design-system/dist', file), 'utf8').catch(() => null);
     if (source === null) return t.skip('design-system is not next to this project');
     assert.equal(await readFile(path.join(repo, 'vendor/design-system', file), 'utf8'), source, 'run npm run sync-design');
   }
+});
+
+const pageFiles = ['index.html', 'groceries.html', 'chili.html', '404.html'];
+
+test('every page ends with the shared footer, then one line about how it was made', async () => {
+  const shared = (await readFile(path.join(import.meta.dirname, '../vendor/design-system/footer.html'), 'utf8')).trim();
+  const own =
+    '<p>Made with AI. <a href="https://github.com/amoraide/recipes" target="_blank" rel="noopener">See the source</a>.</p>';
+  for (const file of pageFiles) {
+    const html = await readFile(path.join(folder, 'site', file), 'utf8');
+    const footer = html.match(/<footer>\n(.*?)\n {2}<\/footer>/s)?.[1];
+    assert.equal(footer, `${shared}\n${own}`, file);
+    assert.equal(html.match(/Made with AI/g).length, 1, file);
+    assert.match(html, /connect-src 'self' https:\/\/auth\.amoraide\.dev;/, file);
+  }
+  // It is part of the pages, not a page of its own.
+  assert.ok(!(await readdir(path.join(folder, 'site'))).includes('footer.html'));
+});
+
+const bar = (tab) => tab.locator('body > header');
+
+test('signed out, or with sign-in down, the bar offers to sign in and return here', async (t) => {
+  for (const me of [{ signedIn: false }, 'down']) {
+    const account = { me, requests: [] };
+    const tab = await visit(t, {}, undefined, account);
+    const crashes = [];
+    tab.on('pageerror', (error) => crashes.push(error.message));
+    await tab.goto(`${origin}chili.html?x=1#salt`);
+    const link = bar(tab).getByRole('link', { name: 'Sign in' });
+    const back = encodeURIComponent(`${origin}chili.html`);
+    await tab.waitForFunction(() => document.querySelector('header a.account').search);
+    assert.equal(await link.getAttribute('href'), `https://auth.amoraide.dev/?return=${back}`);
+    await tab.waitForLoadState('networkidle');
+    assert.deepEqual(account.requests, ['GET /me']);
+    assert.equal(
+      await bar(tab)
+        .getByRole('button', { name: /^Account/ })
+        .count(),
+      0,
+    );
+    assert.deepEqual(crashes, []);
+    // The rest of the page works without sign-in.
+    await tab.click('[data-pick="chili"]');
+    await tab.getByRole('navigation', { name: 'Recipes' }).getByRole('link', { name: 'Groceries (1)' }).waitFor();
+  }
+});
+
+test('signed in, the bar shows the name, and signing out brings the link back', async (t) => {
+  const account = { me: someone, requests: [] };
+  const tab = await visit(t, {}, undefined, account);
+  for (const file of ['', 'chili.html', 'groceries.html', 'no/such/page']) {
+    await tab.goto(origin + file);
+    await bar(tab).getByRole('button', { name: 'Account: sam' }).waitFor();
+  }
+  await tab.goto(origin);
+  await bar(tab).getByRole('button', { name: 'Account: sam' }).click();
+  const panel = tab.getByRole('dialog', { name: 'Account' });
+  assert.equal(await panel.getByRole('link', { name: 'Your account' }).count(), 1);
+  assert.equal(await panel.getByRole('link', { name: 'Privacy policy' }).count(), 1);
+  await panel.getByRole('button', { name: 'Sign out' }).click();
+  await bar(tab).getByRole('link', { name: 'Sign in' }).waitFor();
+  assert.ok(account.requests.includes('POST /sign-out'), account.requests.join(', '));
+});
+
+test('the bar stays one row on small phones, signed in or out', async (t) => {
+  for (const me of [{ signedIn: false }, someone]) {
+    for (const width of [320, 390]) {
+      const tab = await visit(t, { viewport: { width, height: 700 } }, undefined, { me });
+      await tab.goto(origin);
+      if (me.signedIn) await bar(tab).locator('button.account').waitFor();
+      const middles = await tab
+        .locator('body > header nav > :is(a, button):visible, body > header > :is(.account, .theme)')
+        .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top + one.offsetHeight / 2)));
+      assert.ok(Math.max(...middles) - Math.min(...middles) <= 2, `${width}px: ${middles}`);
+      assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    }
+  }
+});
+
+test('a printed recipe or grocery list has no header or footer', async (t) => {
+  const tab = await visit(t, {}, undefined, { me: someone });
+  await tab.goto(origin);
+  await tab.click('[data-pick="tacos"]');
+  for (const file of ['chili.html', 'groceries.html']) {
+    await tab.goto(origin + file);
+    await tab
+      .locator(file === 'chili.html' ? '.cook' : '.tick')
+      .first()
+      .waitFor();
+    const shown = () => Promise.all(['body > header', 'body > footer'].map((one) => tab.locator(one).isVisible()));
+    assert.deepEqual(await shown(), [true, true], file);
+    await tab.emulateMedia({ media: 'print' });
+    assert.deepEqual(await shown(), [false, false], file);
+    assert.equal(await tab.getByRole('heading', { level: 1 }).isVisible(), true);
+    await tab.emulateMedia({ media: 'screen' });
+  }
+});
+
+test('a chosen setting goes in the cookie that the other projects read', async (t) => {
+  const tab = await visit(t);
+  await tab.goto(origin);
+  assert.deepEqual(await tab.context().cookies(), []);
+  await tab.getByRole('button', { name: 'Settings' }).click();
+  await tab.getByRole('radio', { name: 'Large', exact: true }).check();
+  const [cookie] = await tab.context().cookies();
+  assert.deepEqual(
+    [cookie.name, cookie.value, cookie.domain, cookie.secure, cookie.sameSite],
+    ['settings', 'text-size.large', '.amoraide.dev', true, 'Lax'],
+  );
+});
+
+test('past the end of a long list, the count goes under the bar and not over it', async (t) => {
+  const tab = await visit(t);
+  await tab.goto(origin);
+  for (const id of ['chili', 'tacos']) await tab.click(`[data-pick="${id}"]`);
+  await tab.goto(groceries);
+  await tab.locator('.tick').last().waitFor();
+  const onTop = await tab.evaluate(() => {
+    const last = [...document.querySelectorAll('.tick')].at(-1);
+    scrollBy({ top: last.getBoundingClientRect().bottom - 40, behavior: 'instant' });
+    const { left, width, top, bottom } = document.querySelector('.tally').getBoundingClientRect();
+    const y = Math.max(top, 0) + 5;
+    return { overlaps: bottom > y, isBar: document.elementFromPoint(left + width / 2, y).closest('header') !== null };
+  });
+  assert.deepEqual(onTop, { overlaps: true, isBar: true });
 });
