@@ -16,6 +16,10 @@ const ACCOUNT = 'https://auth.amoraide.dev/';
 // The links to every project, the same on each, copied from the design-system project.
 const FOOTER = readFileSync(new URL('../vendor/design-system/footer.html', import.meta.url), 'utf8').trim();
 
+// On every recipe. The temperature is the UK's official advice.
+const SAFETY =
+  "I don't list allergens, so check the labels of what you use. Cook chicken, pork and mince until the middle reaches 70°C for 2 minutes, and marinate meat in the fridge.";
+
 // What a link to the page shows when it is shared. The list's address is the folder itself.
 const sharing = (file, title, description) => {
   const url = SITE + (file === 'index.html' ? '' : file);
@@ -159,6 +163,7 @@ ${recipe.photo ? `<img class="photo" src="${safe(recipe.photo)}" alt="${safe(rec
   <section><h2>Ingredients</h2><ul class="ingredients">${recipe.ingredients.map(ingredient).join('')}</ul></section>
   <section><h2>Method</h2><ol class="steps">${recipe.steps.map((step) => `<li><span>${safe(step)}</span></li>`).join('')}</ol></section>
 </div>
+<p class="muted safety">${SAFETY}</p>
 ${recipe.review ? `<section><div class="row"><h2>My review</h2>${rating(recipe.review)}</div>${notes(recipe.review)}</section>` : ''}
 ${variations.length ? `<section><h2>Variations I tried</h2>${variations.join('\n')}</section>` : ''}`,
   });

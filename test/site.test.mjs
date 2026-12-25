@@ -80,6 +80,38 @@ test('every page is accessible in light and dark, fits a phone and logs no error
   assert.deepEqual(errors, []);
 });
 
+test('the open tab is marked by a line that stands out, in every color', async (t) => {
+  for (const colorScheme of ['light', 'dark']) {
+    for (const color of ['teal', 'magenta', 'orange']) {
+      const tab = await visit(t, { colorScheme });
+      await choose(tab, `color.${color}`);
+      await tab.goto(origin);
+      const contrast = await tab.locator('.tabs [aria-current]').evaluate((open) => {
+        const light = (text) => {
+          const [r, g, b] = text
+            .match(/[\d.]+/g)
+            .map((one) => (one / 255 <= 0.04045 ? one / 3294.6 : ((one / 255 + 0.055) / 1.055) ** 2.4));
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+        };
+        const { boxShadow, backgroundColor } = getComputedStyle(open);
+        // The first shadow is the line.
+        const [line, paper] = [light(boxShadow.match(/rgb\([^)]*\)/)[0]), light(backgroundColor)];
+        return Math.max(line, paper) / Math.min(line, paper);
+      });
+      assert.ok(contrast >= 3, `${color} in ${colorScheme}: ${contrast.toFixed(2)}`);
+    }
+  }
+});
+
+test('every recipe says to check for allergens, cook meat through and keep it cold', async (t) => {
+  const tab = await visit(t);
+  for (const file of ['chili.html', 'tacos.html']) {
+    await tab.goto(origin + file);
+    const line = await tab.locator('.safety').innerText();
+    for (const part of ['allergens', '70°C for 2 minutes', 'fridge']) assert.ok(line.includes(part), `${file}: ${part}`);
+  }
+});
+
 // A tab with nothing stored, so that each test stands on its own.
 async function visit(t, options = {}, setup, account) {
   const context = await site.browser.newContext({ viewport: { width: 390, height: 844 }, ...options });
