@@ -203,6 +203,7 @@ test('a recipe cannot take the name of the missing page', async () => {
 });
 
 test('every page has the shared bar and says how to show it when shared', async () => {
+  const sharedBar = await readFile(path.join(import.meta.dirname, '../vendor/design-system/nav.html'), 'utf8');
   for (const [file, address] of [
     ['index.html', origin],
     ['groceries.html', groceries],
@@ -210,23 +211,14 @@ test('every page has the shared bar and says how to show it when shared', async 
     ['404.html', null],
   ]) {
     const html = await readFile(path.join(folder, 'site', file), 'utf8');
-    // The same bar as on my other projects, so a change here belongs there too.
-    const bar = [...html.match(/<header>.*?<\/header>/s)[0].matchAll(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/g)];
-    assert.deepEqual(
-      bar.map(([, to, name]) => [to, name.replace(/<[^>]+>/g, '')]),
-      [
-        ['https://amoraide.dev/', 'Angelo Romualdo'],
-        ['https://amoraide.dev/', 'Home'],
-        ['https://amoraide.dev/about.html', 'About'],
-        ['https://amoraide.dev/recipes-details.html', 'Project details'],
-        [origin, 'Open recipes'],
-        ['https://amoraide.dev/swarm-503-details.html', 'Project details'],
-        ['https://amoraide.dev/swarm-503-leaderboards.html', 'Leaderboards'],
-        ['https://game.amoraide.dev/', 'Play'],
-        ['https://auth.amoraide.dev/', 'Sign in'],
-      ],
-      file,
-    );
+    // The bar is the shared one. Only the marks that say where you are may differ.
+    const lines = (text) => text.split('\n').map((line) => line.trim());
+    const bar = html.match(/<nav aria-label="Main">.*?<\/nav>/s)[0];
+    const plain = bar.replaceAll(/ aria-current="[a-z]+"/g, '');
+    assert.deepEqual(lines(plain), lines(sharedBar.slice(sharedBar.indexOf('<nav')).trim()), file);
+    assert.ok(bar.includes('popovertarget="menu" aria-current="true"'), file);
+    assert.ok(bar.includes(`<a href="${origin}" aria-current="${file === 'index.html' ? 'page' : 'true'}">`), file);
+    assert.ok(html.includes('<a class="account" href="https://auth.amoraide.dev/">Sign in</a>'), file);
     if (!address) {
       assert.doesNotMatch(html, /og:|twitter:|canonical/);
       continue;
@@ -518,7 +510,7 @@ test('a broken recipe stops the build and names the file', async () => {
 
 test('the copied design matches the design-system project', async (t) => {
   const repo = path.resolve(import.meta.dirname, '..');
-  for (const file of ['design-system.css', 'theme.js', 'account.js', 'footer.html']) {
+  for (const file of ['design-system.css', 'theme.js', 'account.js', 'nav.html', 'footer.html']) {
     const source = await readFile(path.join(repo, '../design-system/dist', file), 'utf8').catch(() => null);
     if (source === null) return t.skip('design-system is not next to this project');
     assert.equal(await readFile(path.join(repo, 'vendor/design-system', file), 'utf8'), source, 'run npm run sync-design');
@@ -539,7 +531,8 @@ test('every page ends with the shared footer, then one line about how it was mad
     assert.match(html, /connect-src 'self' https:\/\/auth\.amoraide\.dev;/, file);
   }
   // It is part of the pages, not a page of its own.
-  assert.ok(!(await readdir(path.join(folder, 'site'))).includes('footer.html'));
+  const published = await readdir(path.join(folder, 'site'));
+  for (const part of ['nav.html', 'footer.html']) assert.ok(!published.includes(part), part);
 });
 
 const bar = (tab) => tab.locator('body > header');
