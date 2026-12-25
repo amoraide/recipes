@@ -41,7 +41,10 @@
 
 .tabs [aria-current] {
   background: var(--paper);
-  box-shadow: inset 0 0 0 1px var(--line);
+  /* The pale edge alone is too faint to show which tab is open. */
+  box-shadow:
+    inset 0 -3px 0 var(--accent),
+    inset 0 0 0 1px var(--line);
 }
 
 /* The button moves below only when a name would have less room than this. */
@@ -122,6 +125,10 @@
 
 .meta {
   margin-top: 1rem;
+}
+
+.safety {
+  margin-top: 2rem;
 }
 
 .pick {
