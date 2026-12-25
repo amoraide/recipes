@@ -57,7 +57,7 @@ export async function build(target = path.join(repo, '_site'), content) {
   const write = (name, body) => writeFile(path.join(target, name), body);
 
   // The footer is not a file of the site: it is part of every page.
-  const shared = (source) => path.basename(source) !== 'footer.html';
+  const shared = (source) => !source.endsWith('.html');
   await cp(path.join(repo, 'vendor/design-system'), target, { recursive: true, filter: shared });
   await cp(path.join(repo, 'src/client'), target, { recursive: true });
   await cp(path.join(repo, 'media'), path.join(target, 'media'), { recursive: true });

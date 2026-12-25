@@ -10,11 +10,14 @@ const POLICY =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://auth.amoraide.dev; base-uri 'none'; form-action 'none'";
 
 export const SITE = 'https://recipes.amoraide.dev/';
-const HOME = 'https://amoraide.dev';
-const GAME = 'https://game.amoraide.dev/';
 const ACCOUNT = 'https://auth.amoraide.dev/';
-// The links to every project, the same on each, copied from the design-system project.
-const FOOTER = readFileSync(new URL('../vendor/design-system/footer.html', import.meta.url), 'utf8').trim();
+// The bar and the links to every project, the same on each, copied from the design-system project.
+const shared = (name) => readFileSync(new URL(`../vendor/design-system/${name}`, import.meta.url), 'utf8').trim();
+const [NAV, FOOTER] = [shared('nav.html'), shared('footer.html')];
+
+// The shared bar, showing that these pages are one of the projects.
+const bar = (here) =>
+  NAV.replace('popovertarget="menu"', '$& aria-current="true"').replace(`<a href="${SITE}"`, `$& aria-current="${here}"`);
 
 // What a link to the page shows when it is shared. The list's address is the folder itself.
 const sharing = (file, title, description) => {
@@ -51,25 +54,7 @@ function page({ file, title, description, current, body, root = '' }) {
 </head>
 <body>
   <header>
-    <nav aria-label="Main">
-      <a class="name" href="${HOME}/">Angelo<span> Romualdo</span></a>
-      <a href="${HOME}/">Home</a>
-      <a href="${HOME}/about.html">About</a>
-      <button type="button" popovertarget="menu" aria-current="true">Projects</button>
-      <div class="menu" id="menu" popover>
-        <p id="menu-recipes">Recipes</p>
-        <ul aria-labelledby="menu-recipes">
-          <li><a href="${HOME}/recipes-details.html">Project details</a></li>
-          <li><a href="${SITE}" aria-current="${current === 'index.html' ? 'page' : 'true'}">Open recipes</a></li>
-        </ul>
-        <p id="menu-swarm-503">Swarm 503</p>
-        <ul aria-labelledby="menu-swarm-503">
-          <li><a href="${HOME}/swarm-503-details.html">Project details</a></li>
-          <li><a href="${HOME}/swarm-503-leaderboards.html">Leaderboards</a></li>
-          <li><a href="${GAME}">Play</a></li>
-        </ul>
-      </div>
-    </nav>
+${bar(current === 'index.html' ? 'page' : 'true')}
     <a class="account" href="${ACCOUNT}">Sign in</a>
   </header>
   <main>
