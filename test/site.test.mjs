@@ -98,7 +98,7 @@ test('the recipes are always checked with the server, so a new pick is not forgo
   const tab = await visit(t, {}, () => {
     const real = window.fetch;
     window.fetch = (url, options) => {
-      if (url === 'recipes.json') window.cacheModes = [...(window.cacheModes ?? []), options?.cache ?? 'default'];
+      if (String(url).endsWith('recipes.json')) window.cacheModes = [...(window.cacheModes ?? []), options?.cache ?? 'default'];
       return real(url, options);
     };
   });
@@ -648,4 +648,31 @@ test('past the end of a long list, the count goes under the bar and not over it'
     return { overlaps: bottom > y, isBar: document.elementFromPoint(left + width / 2, y).closest('header') !== null };
   });
   assert.deepEqual(onTop, { overlaps: true, isBar: true });
+});
+
+test('a saved list that names a removed recipe is tidied on any page', async (t) => {
+  const tab = await visit(t);
+  const broken = [];
+  tab.on('pageerror', (error) => broken.push(error.message));
+  await tab.goto(origin);
+  const saved = () => tab.evaluate(() => JSON.parse(localStorage.getItem('recipes.picked')));
+  const keep = (names) =>
+    tab.evaluate((picked) => {
+      localStorage.setItem('recipes.picked', JSON.stringify(picked));
+      localStorage.setItem('recipes.times', '[["gone",3]]');
+      localStorage.setItem('recipes.ticked', '["[\\"garlic\\",\\"10 cloves\\"]"]');
+    }, names);
+
+  for (const address of [origin, `${origin}chili.html`, `${origin}gone.html`, `${origin}no/such/page`]) {
+    await keep(['tacos', 'gone', 'gone--with-more']);
+    await tab.goto(address);
+    await tab.getByRole('link', { name: 'Groceries (1)' }).waitFor();
+    assert.deepEqual(await saved(), ['tacos'], address);
+  }
+
+  await keep(['gone']);
+  await tab.goto(groceries);
+  await tab.getByText('Nothing picked yet').waitFor();
+  assert.deepEqual(await saved(), []);
+  assert.deepEqual(broken, []);
 });

@@ -72,6 +72,21 @@ function blocked() {
   }
 }
 
+// Always ask the server: an old copy would make a new recipe look deleted.
+// The 404 page is served at any depth, so the address starts from this script's own.
+async function fetchRecipes() {
+  const response = await fetch(new URL('recipes.json', import.meta.url), { cache: 'no-cache' });
+  if (!response.ok) throw new Error(`recipes.json: ${response.status}`);
+  return response.json();
+}
+
+// Forget recipes that were renamed or removed, so the count in the menu stays right.
+function forget(all) {
+  const picked = load('picked');
+  const known = all.filter(({ id }) => picked.has(id)).map(({ id }) => id);
+  if (known.length !== picked.size) save('picked', known);
+}
+
 // Returns a function that fetches the recipes and draws the list from them.
 function groceries(place) {
   const status = document.querySelector('[role="status"]');
@@ -210,14 +225,8 @@ function groceries(place) {
 
   return async () => {
     try {
-      // Always ask the server: an old copy would make a new recipe look deleted.
-      const response = await fetch('recipes.json', { cache: 'no-cache' });
-      if (!response.ok) throw new Error(`recipes.json: ${response.status}`);
-      all = await response.json();
-      // Forget recipes that were renamed or removed, so the count in the menu stays right.
-      const picked = load('picked');
-      const known = all.filter(({ id }) => picked.has(id)).map(({ id }) => id);
-      if (known.length !== picked.size) save('picked', known);
+      all = await fetchRecipes();
+      forget(all);
     } catch (error) {
       // Offline after a first load: keep drawing from the recipes already here.
       if (!all.length) throw error;
@@ -229,9 +238,17 @@ function groceries(place) {
 const place = document.querySelector('#groceries');
 const refresh = place && groceries(place);
 
+// Pages without the list still count the picks, so they forget removed recipes too.
+async function tidy() {
+  if (!load('picked').size) return;
+  forget(await fetchRecipes());
+  drawButtons();
+}
+
 function redraw() {
   drawButtons();
-  refresh?.().catch(() => {
+  if (!refresh) return tidy().catch(() => {}); // Offline: the count is tidied next time.
+  refresh().catch(() => {
     place.textContent = 'The list could not be loaded. Check your connection and reload the page.';
   });
 }
