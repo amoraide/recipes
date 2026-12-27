@@ -148,7 +148,7 @@ test('styles and scripts are asked for by a version taken from their content', a
       .slice(0, 8);
   for (const file of (await readdir(built)).filter((name) => name.endsWith('.html'))) {
     const html = await readFile(path.join(built, file), 'utf8');
-    for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'account.js', 'app.js'])
+    for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'account.js', 'shared-bar.js', 'app.js'])
       assert.match(html, new RegExp(`(href|src)="/?${name}\\?v=${await hash(name)}"`), `${file}: ${name}`);
   }
   const script = await readFile(path.join(built, 'app.js'), 'utf8');
@@ -547,6 +547,9 @@ test('the copied design matches the design-system project', async (t) => {
     if (source === null) return t.skip('design-system is not next to this project');
     assert.equal(await readFile(path.join(repo, 'vendor/design-system', file), 'utf8'), source, 'run npm run sync-design');
   }
+  const bar = await readFile(path.join(repo, '../design-system/dist/shared/bar.js'), 'utf8').catch(() => null);
+  if (bar === null) return t.skip('this version of design-system has no shared/bar.js');
+  assert.equal(await readFile(path.join(repo, 'test/shared/bar.js'), 'utf8'), bar, 'run npm run sync-design');
 });
 
 const pageFiles = ['index.html', 'groceries.html', 'chili.html', '404.html'];

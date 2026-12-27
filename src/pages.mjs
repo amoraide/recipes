@@ -7,7 +7,7 @@ const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '
 export const safe = (value) => String(value).replace(/[&<>"']/g, (one) => ENTITIES[one]);
 
 const POLICY =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://auth.amoraide.dev; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; script-src 'self' https://amoraide.dev/shared/bar.js; style-src 'self'; img-src 'self'; connect-src 'self' https://auth.amoraide.dev; base-uri 'none'; form-action 'none'";
 
 export const SITE = 'https://recipes.amoraide.dev/';
 const ACCOUNT = 'https://auth.amoraide.dev/';
@@ -54,6 +54,7 @@ function page({ file, title, description, current, body, root = '' }) {
   <link rel="stylesheet" href="${root}recipes.css">
   <script src="${root}theme.js"></script>
   <script src="${root}account.js" defer></script>
+  <script src="${root}shared-bar.js" defer></script>
   <script type="module" src="${root}app.js"></script>
 </head>
 <body>

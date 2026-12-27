@@ -18,8 +18,9 @@ flowchart LR
 - `.pages.yml`: the fields of the editing form.
 - `src/recipe.mjs`: checks recipe files and applies variations.
 - `src/client/`: what the browser runs. `groceries.mjs` multiplies and adds up the ingredients, and `lively.mjs` holds the small movements, which stop with less motion.
-- `src/pages.mjs`: the pages, with the bar at the top. The bar is the same on my personal site and my game, so change its links in all three projects.
-- The footer and the account link in the bar are shared too. `footer.html` goes into every page, and `account.js` asks `auth.amoraide.dev` who is signed in.
+- `src/pages.mjs`: the pages. The bar (`nav.html`) and the footer (`footer.html`) are copied into every page from the shared look.
+- `src/client/shared-bar.js`: once a page has loaded, asks `https://amoraide.dev/shared/bar.js` for the newest bar and footer, so publishing my website updates them here too. If it does not answer, the page keeps its own copies.
+- `account.js` asks `auth.amoraide.dev` who is signed in, for the account link in the bar.
 - `vendor/design-system/`: a copy of the shared look. Change it in the design-system project, whose `npm run release` opens a pull request here. To try a change first, run `npm run sync-design`.
 
 ## Commands
@@ -27,7 +28,7 @@ flowchart LR
 ```sh
 npm install
 npm run build        # writes _site/
-npm test             # needs Google Chrome
+npm test             # needs Google Chrome; also uses WebKit if installed (npx playwright install webkit)
 npm run lint
 npm run screenshots -- <folder>
 ```

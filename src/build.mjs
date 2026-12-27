@@ -41,9 +41,9 @@ async function stamp(target) {
   await writeFile(path.join(target, 'app.js'), script);
 
   const versions = {};
-  for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'account.js', 'app.js'])
+  for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'account.js', 'shared-bar.js', 'app.js'])
     versions[name] = await version(name);
-  const address = /(href|src)="(\/?(design-system\.css|recipes\.css|theme\.js|account\.js|app\.js))"/g;
+  const address = /(href|src)="(\/?(design-system\.css|recipes\.css|theme\.js|account\.js|shared-bar\.js|app\.js))"/g;
   for (const page of (await readdir(target)).filter((name) => name.endsWith('.html'))) {
     const html = (await read(page)).replace(address, (_, attribute, url, name) => `${attribute}="${url}?v=${versions[name]}"`);
     await writeFile(path.join(target, page), html);
