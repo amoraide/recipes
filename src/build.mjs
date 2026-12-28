@@ -41,9 +41,9 @@ async function stamp(target) {
   await writeFile(path.join(target, 'app.js'), script);
 
   const versions = {};
-  for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'account.js', 'app.js'])
+  for (const name of ['design-system.css', 'recipes.css', 'theme.js', 'account.js', 'shared-bar.js', 'app.js'])
     versions[name] = await version(name);
-  const address = /(href|src)="(\/?(design-system\.css|recipes\.css|theme\.js|account\.js|app\.js))"/g;
+  const address = /(href|src)="(\/?(design-system\.css|recipes\.css|theme\.js|account\.js|shared-bar\.js|app\.js))"/g;
   for (const page of (await readdir(target)).filter((name) => name.endsWith('.html'))) {
     const html = (await read(page)).replace(address, (_, attribute, url, name) => `${attribute}="${url}?v=${versions[name]}"`);
     await writeFile(path.join(target, page), html);
@@ -57,7 +57,7 @@ export async function build(target = path.join(repo, '_site'), content) {
   const write = (name, body) => writeFile(path.join(target, name), body);
 
   // The footer is not a file of the site: it is part of every page.
-  const shared = (source) => path.basename(source) !== 'footer.html';
+  const shared = (source) => !source.endsWith('.html');
   await cp(path.join(repo, 'vendor/design-system'), target, { recursive: true, filter: shared });
   await cp(path.join(repo, 'src/client'), target, { recursive: true });
   await cp(path.join(repo, 'media'), path.join(target, 'media'), { recursive: true });
