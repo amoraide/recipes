@@ -11,7 +11,7 @@ const POLICY =
 
 export const SITE = 'https://recipes.amoraide.dev/';
 const ACCOUNT = 'https://auth.amoraide.dev/';
-// The bar and the links to every project, the same on each, copied from the design-system project.
+// The bar and the links to every project, the same on each, copied from the core-design-system project.
 const shared = (name) => readFileSync(new URL(`../vendor/design-system/${name}`, import.meta.url), 'utf8').trim();
 const [NAV, FOOTER] = [shared('nav.html'), shared('footer.html')];
 

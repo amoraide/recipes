@@ -21,7 +21,7 @@ flowchart LR
 - `src/pages.mjs`: the pages. The bar (`nav.html`) and the footer (`footer.html`) are copied into every page from the shared look.
 - `src/client/shared-bar.js`: once a page has loaded, asks `https://amoraide.dev/shared/bar.js` for the newest bar and footer, so publishing my website updates them here too. If it does not answer, the page keeps its own copies.
 - `account.js` asks `auth.amoraide.dev` who is signed in, for the account link in the bar.
-- `vendor/design-system/`: a copy of the shared look. Change it in the design-system project, whose `npm run release` opens a pull request here. To try a change first, run `npm run sync-design`.
+- `vendor/design-system/`: a copy of the shared look. Change it in the core-design-system project, whose `npm run release` opens a pull request here. To try a change first, run `npm run sync-design`.
 
 ## Commands
 
@@ -49,7 +49,7 @@ A new kind of field goes in both `.pages.yml` and `src/recipe.mjs`: the form del
 Every change to `main` is checked and published by `.github/workflows/pages.yml`, but only while the repository is public.
 If a recipe has a mistake, the last good version stays online and the run in the Actions tab names the file.
 The build adds a content hash to the style and script addresses, so no one gets an old saved copy.
-Publishing stops while the footer's support address is not filled in (`tools/check-publish.mjs`). Fill it in in the design-system project.
+Publishing stops while the footer's support address is not filled in (`tools/check-publish.mjs`). Fill it in in the core-design-system project.
 The browser tests use `test/sample/`, so real recipes can be changed freely.
 
 ## Not done yet

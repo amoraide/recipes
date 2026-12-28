@@ -540,15 +540,15 @@ test('a broken recipe stops the build and names the file', async () => {
   await assert.rejects(build(path.join(folder, 'unused'), content), /soup\.json: steps/);
 });
 
-test('the copied design matches the design-system project', async (t) => {
+test('the copied design matches the core-design-system project', async (t) => {
   const repo = path.resolve(import.meta.dirname, '..');
   for (const file of ['design-system.css', 'theme.js', 'account.js', 'nav.html', 'footer.html']) {
-    const source = await readFile(path.join(repo, '../design-system/dist', file), 'utf8').catch(() => null);
-    if (source === null) return t.skip('design-system is not next to this project');
+    const source = await readFile(path.join(repo, '../core-design-system/dist', file), 'utf8').catch(() => null);
+    if (source === null) return t.skip('core-design-system is not next to this project');
     assert.equal(await readFile(path.join(repo, 'vendor/design-system', file), 'utf8'), source, 'run npm run sync-design');
   }
-  const bar = await readFile(path.join(repo, '../design-system/dist/shared/bar.js'), 'utf8').catch(() => null);
-  if (bar === null) return t.skip('this version of design-system has no shared/bar.js');
+  const bar = await readFile(path.join(repo, '../core-design-system/dist/shared/bar.js'), 'utf8').catch(() => null);
+  if (bar === null) return t.skip('this version of core-design-system has no shared/bar.js');
   assert.equal(await readFile(path.join(repo, 'test/shared/bar.js'), 'utf8'), bar, 'run npm run sync-design');
 });
 
