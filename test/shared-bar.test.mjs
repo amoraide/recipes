@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 import { build } from '../src/build.mjs';
 import { BAR, openChrome, openWebKit, origin, serve, someone } from './browser.mjs';
 
-const LIFE = 'https://amoraide.dev/life-in-the-uk/';
+const LIFE = 'https://lituk.amoraide.dev/';
 const NEW = 'https://amoraide.dev/something-new/';
 const sizes = { phone: { width: 390, height: 844 }, desktop: { width: 1280, height: 900 } };
 
